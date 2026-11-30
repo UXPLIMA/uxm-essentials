@@ -1,11 +1,10 @@
 # Changelog
 
-## [0.14.1](https://github.com/UXPLIMA/uxm-essentials/compare/v0.14.0...v0.14.1) (2026-11-30)
+## [0.14.1](https://github.com/UXPLIMA/uxm-essentials/compare/v0.14.0...v0.14.1)
 
+### Fixed
 
-### Bug Fixes
-
-* **build:** resolve Treasury from repo.codemc.io ([#426](https://github.com/UXPLIMA/uxm-essentials/issues/426)) ([2c5effe](https://github.com/UXPLIMA/uxm-essentials/commit/2c5effe8d4b0592ed32ee90193adba90e8a419bf))
+- Resolve Treasury from repo.codemc.io.
 
 ## [0.14.0](https://github.com/UXPLIMA/uxm-essentials/compare/v0.13.0...v0.14.0)
 
