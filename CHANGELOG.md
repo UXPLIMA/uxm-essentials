@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.14.0](https://github.com/UXPLIMA/uxm-essentials/compare/v0.13.0...v0.14.0)
+
+### Added
+
+- Join the shared uxm placeholder expansion.
+
 ## [0.13.0](https://github.com/UXPLIMA/uxm-essentials/compare/v0.12.0...v0.13.0) (2026-11-18)
 
 Upgrading: this release is built for networks and for every kind of player. Offline-mode accounts, players who are
