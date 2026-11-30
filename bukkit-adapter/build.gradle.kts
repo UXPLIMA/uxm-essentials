@@ -9,7 +9,7 @@ uxplima {
 }
 
 repositories {
-    maven("https://repo.codemc.org/repository/maven-public/") // Treasury
+    maven("https://repo.codemc.io/repository/maven-public/") // Treasury
     maven("https://jitpack.io") // Vault, Lands, GriefPrevention, SimpleClaimSystem, RClaim
     maven("https://repo.extendedclip.com/releases/") // PlaceholderAPI
     maven("https://repo.mikeprimm.com/") // Dynmap
