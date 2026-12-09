@@ -37,7 +37,7 @@ public final class ModerationSettings {
 
     /** Chat-adjacent commands a muted player is blocked from running unless an operator overrides the list. */
     private static final List<String> DEFAULT_BLOCKED_COMMANDS =
-            List.of("me", "msg", "tell", "w", "whisper", "mail", "helpop", "r", "reply");
+            List.of("me", "msg", "tell", "w", "whisper", "teammsg", "tm", "mail", "helpop", "r", "reply");
 
     /** The default escalation ladder shipped in the config: tempmute on the 3rd warning, tempban on the 5th. */
     private static final List<String> DEFAULT_ESCALATION = List.of("3:tempmute:1h", "5:tempban:1d");

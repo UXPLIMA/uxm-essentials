@@ -13,6 +13,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.event.player.PlayerLoginEvent;
 import org.bukkit.plugin.Plugin;
 
@@ -201,6 +202,25 @@ class ModerationScenarioTest {
                 .as("nothing tells them the line was stopped")
                 .isEmpty();
         assertThat(running.problems()).isEmpty();
+    }
+
+    @Test
+    void aMutedPlayerCannotTalkToTheirTeamEither() {
+        ScenarioPlayer muted = running.join("Tess");
+        running.run(moderator, "mute Tess 10m spam");
+
+        assertThat(typed(muted, "/teammsg hello").isCancelled()).isTrue();
+        assertThat(typed(muted, "/tm hello").isCancelled()).isTrue();
+        assertThat(typed(muted, "/minecraft:teammsg hello").isCancelled()).isTrue();
+        assertThat(running.problems()).isEmpty();
+    }
+
+    /** A command line typed into chat, as the server raises it before running anything. */
+    private PlayerCommandPreprocessEvent typed(ScenarioPlayer player, String line) {
+        PlayerCommandPreprocessEvent typed = new PlayerCommandPreprocessEvent(player, line);
+        running.server.getPluginManager().callEvent(typed);
+        running.settle();
+        return typed;
     }
 
     /** What the server decided for each login, after every plugin had its say. */
