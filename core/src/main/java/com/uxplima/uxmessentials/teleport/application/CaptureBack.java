@@ -86,9 +86,7 @@ public final class CaptureBack {
             notifier.send(who, TeleportMessageKey.BACK_DEATH_DELAY, Map.of("seconds", Long.toString(wait.get())));
             return Result.err(TeleportError.BACK_ON_DEATH_DELAY);
         }
-        engine.launch(who, Destination.at(target.orElseThrow()), TeleportKind.BACK);
-        notifier.send(who, TeleportMessageKey.BACK_RETURNED);
-        return Result.ok();
+        return returnTo(who, target.orElseThrow());
     }
 
     /**
@@ -116,9 +114,16 @@ public final class CaptureBack {
             notifier.send(who, TeleportMessageKey.BACK_DEATH_DELAY, Map.of("seconds", Long.toString(wait.get())));
             return Result.err(TeleportError.BACK_ON_DEATH_DELAY);
         }
-        engine.launch(who, Destination.at(target.orElseThrow()), TeleportKind.BACK);
-        notifier.send(who, TeleportMessageKey.BACK_RETURNED);
-        return Result.ok();
+        return returnTo(who, target.orElseThrow());
+    }
+
+    /** Start the return; the line is sent only once the player has landed, never for a refused or cancelled one. */
+    private Result<Unit, TeleportError> returnTo(PlayerRef who, Position target) {
+        return engine.launch(who, Destination.at(target), TeleportKind.BACK, ended -> {
+            if (ended.landed()) {
+                notifier.send(who, TeleportMessageKey.BACK_RETURNED);
+            }
+        });
     }
 
     /**

@@ -208,9 +208,12 @@ public final class ResolveSpawn {
             notifier.send(who, TeleportMessageKey.SPAWN_UNRESOLVED);
             return Result.err(TeleportError.SPAWN_UNRESOLVED);
         }
-        engine.launch(who, Destination.at(spawn.get()), TeleportKind.SPAWN);
-        notifier.send(who, TeleportMessageKey.SPAWN_TELEPORTED);
-        return Result.ok();
+        // The line is the arrival's, not the command's: a cooldown, a cancelled warmup or a missed hop sends nothing.
+        return engine.launch(who, Destination.at(spawn.get()), TeleportKind.SPAWN, ended -> {
+            if (ended.landed()) {
+                notifier.send(who, TeleportMessageKey.SPAWN_TELEPORTED);
+            }
+        });
     }
 
     private Optional<WorldRef> targetWorld(SpawnMirror mirror) {
