@@ -22,6 +22,14 @@ public enum IgnoreChannel {
         boolean blockedBy(IgnoreScope scope) {
             return scope.blocksMail();
         }
+    },
+
+    /** A request, {@code /tpa}, {@code /tpahere} or {@code /trade}. */
+    REQUEST {
+        @Override
+        boolean blockedBy(IgnoreScope scope) {
+            return scope.blocksRequests();
+        }
     };
 
     /** Whether an entry under {@code scope} suppresses this channel. */

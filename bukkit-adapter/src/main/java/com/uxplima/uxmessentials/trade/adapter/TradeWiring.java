@@ -23,6 +23,8 @@ import com.uxplima.uxmessentials.shared.adapter.outbound.log.AuditChannel;
 import com.uxplima.uxmessentials.shared.application.message.Notifier;
 import com.uxplima.uxmessentials.shared.application.module.KernelPorts;
 import com.uxplima.uxmessentials.shared.application.module.ModuleContext;
+import com.uxplima.uxmessentials.shared.application.port.HiddenPlayers;
+import com.uxplima.uxmessentials.shared.application.port.RequestIgnores;
 import com.uxplima.uxmessentials.trade.adapter.inbound.command.TradeCommand;
 import com.uxplima.uxmessentials.trade.adapter.inbound.gui.CrossServerTradeView;
 import com.uxplima.uxmessentials.trade.adapter.inbound.gui.CrossTradeWindow;
@@ -94,8 +96,12 @@ public final class TradeWiring {
             MenuBindings menuBindings,
             Path dataFolder,
             Supplier<Set<String>> livePeers,
-            BooleanSupplier running) {
+            BooleanSupplier running,
+            RequestIgnores ignores,
+            HiddenPlayers hidden) {
         Objects.requireNonNull(ctx, "ctx");
+        Objects.requireNonNull(ignores, "ignores");
+        Objects.requireNonNull(hidden, "hidden");
         Objects.requireNonNull(persistence, "persistence");
         Objects.requireNonNull(running, "running");
         Objects.requireNonNull(textInput, "textInput");
@@ -184,7 +190,16 @@ public final class TradeWiring {
                     new CrossInviteSeams(sessions, cooldown, livePeers));
         }
         TradeCommand command = new TradeCommand(
-                requests, cooldown, config, sessions, view::open, kernel.messages(), crossView, kernel.playerLookup());
+                requests,
+                cooldown,
+                config,
+                sessions,
+                view::open,
+                kernel.messages(),
+                crossView,
+                kernel.playerLookup(),
+                ignores,
+                hidden);
         return new Wired(List.of(command), List.copyOf(listeners), config, sessions, view, crossView, command::request);
     }
 

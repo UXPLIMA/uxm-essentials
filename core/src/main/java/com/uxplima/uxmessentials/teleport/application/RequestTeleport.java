@@ -11,6 +11,7 @@ import java.util.Optional;
 
 import com.uxplima.uxmessentials.shared.application.message.Notifier;
 import com.uxplima.uxmessentials.shared.application.port.DomainEventPublisher;
+import com.uxplima.uxmessentials.shared.application.port.RequestIgnores;
 import com.uxplima.uxmessentials.shared.domain.PlayerRef;
 import com.uxplima.uxmessentials.shared.domain.Result;
 import com.uxplima.uxmessentials.teleport.application.port.CombatGate;
@@ -38,6 +39,7 @@ import com.uxplima.uxmessentials.teleport.domain.TeleportRequest.Transition;
  */
 public final class RequestTeleport {
 
+    private final RequestIgnores ignores;
     private final RequestRegistry requests;
     private final TeleportFlags flags;
     private final Notifier notifier;
@@ -70,6 +72,21 @@ public final class RequestTeleport {
             CombatGate combat,
             TeleportEngine engine,
             Clock clock) {
+        this(requests, flags, notifier, events, settings, jail, combat, RequestIgnores.NONE, engine, clock);
+    }
+
+    public RequestTeleport(
+            RequestRegistry requests,
+            TeleportFlags flags,
+            Notifier notifier,
+            DomainEventPublisher events,
+            TeleportSettings settings,
+            JailGate jail,
+            CombatGate combat,
+            RequestIgnores ignores,
+            TeleportEngine engine,
+            Clock clock) {
+        this.ignores = Objects.requireNonNull(ignores, "ignores");
         this.requests = Objects.requireNonNull(requests, "requests");
         this.flags = Objects.requireNonNull(flags, "flags");
         this.notifier = Objects.requireNonNull(notifier, "notifier");
@@ -169,7 +186,8 @@ public final class RequestTeleport {
         if (!flags.acceptsRequests(target)) {
             return Optional.of(TeleportError.TARGET_TOGGLED_OFF);
         }
-        if (flags.hasBlocked(target, requester)) {
+        if (flags.hasBlocked(target, requester) || ignores.ignores(target, requester)) {
+            // An /ignore for everything refuses requests as /tpblock does, with the same line.
             return Optional.of(TeleportError.REQUESTER_BLOCKED);
         }
         return Optional.empty();

@@ -22,8 +22,10 @@ import com.uxplima.uxmessentials.shared.adapter.inbound.command.CommandRegistrat
 import com.uxplima.uxmessentials.shared.adapter.inbound.command.CommandSuggestions;
 import com.uxplima.uxmessentials.shared.adapter.outbound.lookup.OnlineByName;
 import com.uxplima.uxmessentials.shared.application.permission.EconomyPermissions;
+import com.uxplima.uxmessentials.shared.application.port.HiddenPlayers;
 import com.uxplima.uxmessentials.shared.application.port.Messages;
 import com.uxplima.uxmessentials.shared.application.port.PlayerLookup;
+import com.uxplima.uxmessentials.shared.application.port.RequestIgnores;
 import com.uxplima.uxmessentials.shared.domain.PlayerRef;
 import com.uxplima.uxmessentials.shared.domain.message.MessageKey;
 import com.uxplima.uxmessentials.shared.domain.message.SharedMessageKey;
@@ -57,6 +59,8 @@ public final class TradeCommand implements CommandRegistration {
     /** The permission every player holds by default so they can start a trade. */
     public static final String PERMISSION = EconomyPermissions.TRADE_USE;
 
+    private final RequestIgnores ignores;
+    private final HiddenPlayers hidden;
     private final TradeRequests requests;
     private final TradeCooldown cooldown;
     private final TradeConfig config;
@@ -77,7 +81,11 @@ public final class TradeCommand implements CommandRegistration {
             BiConsumer<Player, Player> opener,
             Messages messages,
             @Nullable CrossServerTradeView crossServer,
-            PlayerLookup players) {
+            PlayerLookup players,
+            RequestIgnores ignores,
+            HiddenPlayers hidden) {
+        this.ignores = Objects.requireNonNull(ignores, "ignores");
+        this.hidden = Objects.requireNonNull(hidden, "hidden");
         this.requests = Objects.requireNonNull(requests, "requests");
         this.cooldown = Objects.requireNonNull(cooldown, "cooldown");
         this.config = Objects.requireNonNull(config, "config");
@@ -166,6 +174,11 @@ public final class TradeCommand implements CommandRegistration {
         Objects.requireNonNull(sender, "sender");
         Objects.requireNonNull(name, "name");
         Player local = OnlineByName.player(players, name);
+        // A vanished player the sender may not see is not here for them: the request takes the path of a name nobody
+        // here holds, and never reaches the vanished player.
+        if (local != null && hidden.hides(ref(local), ref(sender))) {
+            local = null;
+        }
         if (local != null) {
             send(sender, local);
         } else {
@@ -199,6 +212,9 @@ public final class TradeCommand implements CommandRegistration {
     void send(Player sender, Player target) {
         if (sender.getUniqueId().equals(target.getUniqueId())) {
             notify(sender, TradeMessageKey.TRADE_CANNOT_TRADE_SELF, Map.of());
+        } else if (ignores.ignores(ref(target), ref(sender))) {
+            // An /ignore for everything refuses trade requests too, as it does teleport requests.
+            notify(sender, TradeMessageKey.TRADE_BLOCKED, Map.of());
         } else if (sessions.isTrading(sender.getUniqueId())) {
             notify(sender, TradeMessageKey.TRADE_ALREADY_TRADING, Map.of());
         } else if (sessions.isTrading(target.getUniqueId())) {

@@ -41,6 +41,10 @@ told why and stays put; the request is used up. A request is not refused for a c
 kept in memory and empties on a restart. `/tpblock` and `/tpunblock` take any player the server knows, including one
 who logged off or is on another server.
 
+A player who `/ignore`s someone for everything refuses that player's requests as `/tpblock` does, with the same line;
+an ignore of messages or mail alone does not. A request to a player vanished from the sender is answered as for a name
+nobody online holds, and the vanished player never sees it.
+
 ## Staff teleports
 
 | Command | Permission | What it does |

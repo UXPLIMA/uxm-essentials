@@ -75,7 +75,10 @@ public final class TpaRequestCommand extends TeleportCommandSupport implements C
         if (sender == null) {
             return 0;
         }
-        Optional<Player> resolved = resolveHere(ctx, "player");
+        // A vanished player the sender may not see is not here for them: the request is answered as for a name
+        // nobody online holds, and never reaches the vanished player.
+        Optional<Player> resolved =
+                resolveHere(ctx, "player").filter(found -> !services.hidden().hides(ref(found), ref(sender)));
         if (resolved.isEmpty() && services.crossServerRequests().enabled()) {
             Optional<String> elsewhere = typedName(ctx, "player");
             if (elsewhere.isPresent()) {
