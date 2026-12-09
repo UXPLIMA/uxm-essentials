@@ -324,6 +324,17 @@ public final class EcoAdmin {
         repository.ensureOwner(target);
         Result<Unit, TransferError> result = credit ? economy.credit(target, amount) : economy.debit(target, amount);
         if (result.isErr()) {
+            if (!credit && result.errorOrThrow() == TransferError.INSUFFICIENT_FUNDS) {
+                // The target is short, not the admin: "you cannot afford" would read as the admin's own balance.
+                notifier.send(
+                        actor,
+                        EconomyMessageKey.ECO_ADMIN_TAKE_SHORT,
+                        Map.of(
+                                "player", target.name(),
+                                "amount", notifier.amount(amount),
+                                "balance", notifier.amount(economy.balance(target, amount.currency()))));
+                return result;
+            }
             notifier.send(actor, result.errorOrThrow().messageKey(), Map.of("amount", notifier.amount(amount)));
             return result;
         }

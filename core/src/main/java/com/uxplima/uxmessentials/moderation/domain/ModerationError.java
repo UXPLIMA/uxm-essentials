@@ -45,6 +45,12 @@ public enum ModerationError {
     /** The target is already serving a jail sentence, the jail half of {@link #ALREADY_MUTED}. */
     ALREADY_JAILED(ModerationMessageKey.JAIL_ALREADY),
 
+    /** The target is already frozen; a second freeze would only notify them again. */
+    ALREADY_FROZEN(ModerationMessageKey.FREEZE_ALREADY),
+
+    /** The target is not frozen, so there is nothing to release. */
+    NOT_FROZEN(ModerationMessageKey.UNFREEZE_NOT_FROZEN),
+
     /** The {@code /unjail} target was not jailed. */
     NOT_JAILED(ModerationMessageKey.UNJAIL_NOT_JAILED),
 

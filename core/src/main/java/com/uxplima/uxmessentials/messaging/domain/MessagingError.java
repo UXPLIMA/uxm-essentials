@@ -18,6 +18,9 @@ public enum MessagingError {
     /** {@code /msg} or {@code /reply} addressed to the sender themselves. */
     SELF(MessagingMessageKey.MSG_SELF),
 
+    /** The sender addressed mail to themselves. */
+    MAIL_SELF(MessagingMessageKey.MAIL_SELF),
+
     /** The target has {@code /msgtoggle}d incoming private messages off. */
     TARGET_TOGGLED_OFF(MessagingMessageKey.MSG_TOGGLED_OFF),
 

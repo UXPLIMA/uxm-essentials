@@ -55,6 +55,11 @@ public final class NetworkFreeze {
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
+    /** Whether {@code target} is held frozen here, by a freeze made on this backend or announced by another. */
+    public boolean isFrozen(PlayerRef target) {
+        return sanctions.isFrozen(Objects.requireNonNull(target, "target"));
+    }
+
     /** Freeze ({@code frozen}) or release {@code target} here, and announce it to the network. */
     public void changeHere(PlayerRef target, boolean frozen) {
         Objects.requireNonNull(target, "target");

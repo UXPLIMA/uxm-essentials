@@ -51,6 +51,10 @@ public final class Freeze {
             notifier.send(actor, ModerationError.TARGET_EXEMPT.messageKey());
             return Result.err(ModerationError.TARGET_EXEMPT);
         }
+        if (freezes.isFrozen(target)) {
+            notifier.send(actor, ModerationError.ALREADY_FROZEN.messageKey(), Map.of("player", target.name()));
+            return Result.err(ModerationError.ALREADY_FROZEN);
+        }
         freezes.changeHere(target, true);
         notifier.send(target, ModerationMessageKey.FREEZE_NOTIFY_TARGET);
         audit.froze(actor, target, true, true);
@@ -62,6 +66,10 @@ public final class Freeze {
     public Result<Unit, ModerationError> unfreeze(PlayerRef actor, PlayerRef target) {
         Objects.requireNonNull(actor, "actor");
         Objects.requireNonNull(target, "target");
+        if (!freezes.isFrozen(target)) {
+            notifier.send(actor, ModerationError.NOT_FROZEN.messageKey(), Map.of("player", target.name()));
+            return Result.err(ModerationError.NOT_FROZEN);
+        }
         freezes.changeHere(target, false);
         notifier.send(target, ModerationMessageKey.UNFREEZE_NOTIFY_TARGET);
         audit.froze(actor, target, false, true);
