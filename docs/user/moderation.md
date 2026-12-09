@@ -110,14 +110,14 @@ A muted player cannot chat, and cannot use this plugin's private messages, mail 
 commands. Write each as the bare command word. It also stops the namespaced forms, such as `/minecraft:msg` and
 `/essentials:msg`. An entry blocks whatever command owns that word, under all of its names, whichever plugin
 registered it: if a ticket plugin's `/ticketreply` also answers to `/reply`, the entry `reply` blocks `/ticketreply`
-too. The server does not list the game's own aliases (`/tell` and `/w` for `/msg`), so name them too, as the default
-does.
+too. The server does not list the game's own aliases (`/tell` and `/w` for `/msg`, `/tm` for `/teammsg`), so name them
+too, as the default does.
 
 `muted-allowed-commands` lists words a muted player may always run. It is checked first and matches only the word
 written (with or without a namespace), never the command's other names, so it frees exactly that word:
 
 ```
-muted-blocked-commands = ["me", "msg", "tell", "w", "whisper", "mail", "helpop", "r", "reply"]
+muted-blocked-commands = ["me", "msg", "tell", "w", "whisper", "teammsg", "tm", "mail", "helpop", "r", "reply"]
 muted-allowed-commands = ["ticketreply"]
 ```
 
