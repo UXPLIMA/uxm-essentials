@@ -19,6 +19,7 @@ import com.uxplima.uxmessentials.persistence.runtime.FlywayMigrationRunner;
 import com.uxplima.uxmlib.storage.sql.StorageSettings;
 import com.uxplima.uxmlib.storage.testing.RealDatabase;
 import com.uxplima.uxmlib.storage.testing.RealDatabases;
+import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import org.jooq.DSLContext;
 import org.jooq.Query;
@@ -87,9 +88,20 @@ final class Backends implements ParameterResolver {
             // The plugin's own SQLite pool turns foreign keys on, so a write that leaves a reference dangling fails
             // here as it does on an operator's server.
             data.setEnforceForeignKeys(true);
+            // One connection, as the plugin's own SQLite pool has: writers queue for it instead of racing on
+            // separate connections, where SQLite refuses a read that turns into a write with SQLITE_BUSY.
+            HikariConfig config = new HikariConfig();
+            config.setDataSource(data);
+            config.setMaximumPoolSize(1);
+            config.setMinimumIdle(1);
+            config.setPoolName("uxmessentials-test-sqlite");
+            HikariDataSource pool = new HikariDataSource(config);
             DSLContext dsl =
-                    DslContextProvider.create(data, TestBackend.SQLITE.runtime().dialect(), "");
-            return new Opened(new TestDatabase(TestBackend.SQLITE, data, dsl), () -> delete(folder));
+                    DslContextProvider.create(pool, TestBackend.SQLITE.runtime().dialect(), "");
+            return new Opened(new TestDatabase(TestBackend.SQLITE, pool, dsl), () -> {
+                pool.close();
+                delete(folder);
+            });
         } catch (IOException failure) {
             throw new UncheckedIOException(failure);
         }
