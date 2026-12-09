@@ -11,9 +11,11 @@ import java.util.Optional;
 import com.uxplima.uxmessentials.moderation.application.port.JailSync;
 import com.uxplima.uxmessentials.moderation.domain.Issuer;
 import com.uxplima.uxmessentials.moderation.domain.JailState;
+import com.uxplima.uxmessentials.moderation.domain.StoredJail;
 import com.uxplima.uxmessentials.shared.application.message.Notifier;
 import com.uxplima.uxmessentials.testing.FakePermissions;
 import com.uxplima.uxmessentials.testing.FakeStoredPermissions;
+import com.uxplima.uxmessentials.testing.Fixtures;
 import com.uxplima.uxmessentials.testing.MutableClock;
 import com.uxplima.uxmessentials.testing.OnlineLookup;
 import com.uxplima.uxmessentials.testing.QueuedScheduler;
@@ -38,9 +40,10 @@ class ModerationSessionsTest {
     private final JailNetworkFakes.LiveSide live = new JailNetworkFakes.LiveSide(SERVER, network);
     private final Notifier notifier = new Notifier((viewer, key, placeholders) -> key.key(), (viewer, text) -> {});
     private final QuietLog log = new QuietLog();
+    private final JailNetworkFakes.Locations locations = new JailNetworkFakes.Locations();
     private final JailTransfer transfer = new JailTransfer(
             records,
-            new JailNetworkFakes.Locations(),
+            locations,
             live,
             live,
             network.seenFrom(SERVER),
@@ -62,6 +65,29 @@ class ModerationSessionsTest {
 
     private Duration remaining() {
         return ((JailState.Active) records.loadJail(SAM)).remaining().orElseThrow();
+    }
+
+    @Test
+    void aJailedPlayerWhoRespawnsIsTakenBackToTheCell() {
+        locations.save(StoredJail.of("cell", Fixtures.at(7, 64, 7), SERVER));
+        jailFor(Duration.ofMinutes(10));
+        network.connect(SAM, SERVER);
+
+        sessions.respawned(SAM);
+        assertThat(live.moved).as("nothing is read on the server thread").isEmpty();
+        scheduler.runAll();
+
+        assertThat(live.moved).containsExactly("Sam@7");
+    }
+
+    @Test
+    void aFreePlayerWhoRespawnsStaysWhereTheyRespawned() {
+        network.connect(SAM, SERVER);
+
+        sessions.respawned(SAM);
+        scheduler.runAll();
+
+        assertThat(live.moved).isEmpty();
     }
 
     @Test

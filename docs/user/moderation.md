@@ -232,7 +232,8 @@ default-jail = "spawnjail"
 
 The jail is not a fenced region. A jailed player can still chat, run commands, build and walk, but cannot use the
 plugin's teleports: `/home`, `/warp`, player warps, `/spawn`, `/back`, `/rtp`, teleport requests and teleports to
-other servers are all refused. Rejoining puts them back in the cell. Build walls around the cell, or combine the jail
+other servers are all refused. Rejoining puts them back in the cell, and so does dying: once they respawn they are
+taken back to it. Build walls around the cell, or combine the jail
 with a mute or a region, if they must not walk out.
 
 ### Jails on a network
@@ -270,7 +271,9 @@ A relay address is refused by `/banip` and `/tempbanip`, for a player or typed, 
 ## Freeze
 
 A frozen player cannot move to another block; they can still look around, chat and run commands. They are told why
-when they try to walk, at most once every `freeze.notice-interval-seconds` (3 by default; 0 sends nothing).
+when they try to walk, at most once every `freeze.notice-interval-seconds` (3 by default; 0 sends nothing). The
+plugin's teleports they start themselves (`/home`, `/warp`, player warps, `/spawn`, `/back`, `/rtp` and teleport
+requests) are refused with a line saying why; staff can still move them with `/tp`.
 
 A freeze is kept in memory and is not stored in the database. It lasts until `/unfreeze`, or until the server
 restarts or the module reloads. Logging out does not lift it: a frozen player who logs back in is still frozen. On

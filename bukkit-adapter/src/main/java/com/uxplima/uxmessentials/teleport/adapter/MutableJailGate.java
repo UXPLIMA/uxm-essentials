@@ -28,6 +28,11 @@ public final class MutableJailGate implements JailGate {
         return Objects.requireNonNull(delegate.get(), "delegate").isJailed(who);
     }
 
+    @Override
+    public boolean isFrozen(PlayerRef who) {
+        return Objects.requireNonNull(delegate.get(), "delegate").isFrozen(who);
+    }
+
     /** Rebind to the real moderation-provided gate; called once when the moderation context wires. */
     public void bind(JailGate real) {
         delegate.set(Objects.requireNonNull(real, "real"));

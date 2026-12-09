@@ -71,6 +71,9 @@ public enum TeleportError {
     /** The mover is jailed; the moderation context's jail gate blocks every self-initiated teleport. */
     JAILED(TeleportMessageKey.JAILED),
 
+    /** The mover is frozen by staff; the same gate holds them in place until they are unfrozen. */
+    FROZEN(TeleportMessageKey.FROZEN),
+
     /** An installed combat plugin has the mover tagged, so they may not teleport out of the fight. */
     COMBAT_TAGGED(TeleportMessageKey.COMBAT_TAGGED),
 

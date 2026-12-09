@@ -245,9 +245,9 @@ public final class TeleportEngine {
      */
     public Result<Unit, TeleportError> gateAcceptedRequest(PlayerRef mover) {
         Objects.requireNonNull(mover, "mover");
-        if (jail.isJailed(mover)) {
-            notifier.send(mover, TeleportMessageKey.JAILED);
-            return Result.err(TeleportError.JAILED);
+        Optional<TeleportError> held = heldInPlace(mover);
+        if (held.isPresent()) {
+            return Result.err(held.get());
         }
         if (combat.isTagged(mover)) {
             notifier.send(mover, TeleportMessageKey.COMBAT_TAGGED);
@@ -256,12 +256,28 @@ public final class TeleportEngine {
         return Result.ok();
     }
 
-    private Result<Unit, TeleportError> preGate(PlayerRef mover, Destination destination, TeleportKind kind) {
+    /**
+     * A jail or a freeze holding {@code mover} where they are, told to them; empty when they may teleport. Asked first
+     * by every self-initiated teleport, before the combat tag and the cooldown, so a refusal costs nothing.
+     */
+    private Optional<TeleportError> heldInPlace(PlayerRef mover) {
         if (jail.isJailed(mover)) {
-            // A jailed player cannot self-teleport, /home, /warp, /spawn, /back, /rtp all funnel through here.
-            // The moderation context owns the gate; without moderation it is NEVER.
             notifier.send(mover, TeleportMessageKey.JAILED);
-            return Result.err(TeleportError.JAILED);
+            return Optional.of(TeleportError.JAILED);
+        }
+        if (jail.isFrozen(mover)) {
+            notifier.send(mover, TeleportMessageKey.FROZEN);
+            return Optional.of(TeleportError.FROZEN);
+        }
+        return Optional.empty();
+    }
+
+    private Result<Unit, TeleportError> preGate(PlayerRef mover, Destination destination, TeleportKind kind) {
+        // A jailed or frozen player cannot self-teleport: /home, /warp, /spawn, /back, /rtp all funnel through here.
+        // The moderation context owns the gate; without moderation it is NEVER.
+        Optional<TeleportError> held = heldInPlace(mover);
+        if (held.isPresent()) {
+            return Result.err(held.get());
         }
         if (combat.isTagged(mover)) {
             // Same shape as the jail gate, and checked before the cooldown so a refused escape costs nothing.
@@ -343,9 +359,9 @@ public final class TeleportEngine {
      */
     public Result<Unit, TeleportError> gateRandom(PlayerRef who) {
         Objects.requireNonNull(who, "who");
-        if (jail.isJailed(who)) {
-            notifier.send(who, TeleportMessageKey.JAILED);
-            return Result.err(TeleportError.JAILED);
+        Optional<TeleportError> held = heldInPlace(who);
+        if (held.isPresent()) {
+            return Result.err(held.get());
         }
         if (combat.isTagged(who)) {
             notifier.send(who, TeleportMessageKey.COMBAT_TAGGED);
@@ -418,9 +434,9 @@ public final class TeleportEngine {
         Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(onLanded, "onLanded");
         Objects.requireNonNull(onFailed, "onFailed");
-        if (jail.isJailed(mover)) {
-            notifier.send(mover, TeleportMessageKey.JAILED);
-            return Result.err(TeleportError.JAILED);
+        Optional<TeleportError> held = heldInPlace(mover);
+        if (held.isPresent()) {
+            return Result.err(held.get());
         }
         if (combat.isTagged(mover)) {
             notifier.send(mover, TeleportMessageKey.COMBAT_TAGGED);
