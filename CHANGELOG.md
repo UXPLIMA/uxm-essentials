@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.14.4](https://github.com/UXPLIMA/uxm-essentials/compare/v0.14.3...v0.14.4) (2026-12-09)
+
+
+### Bug Fixes
+
+* **command:** send the spawn and back lines only when the player lands ([#437](https://github.com/UXPLIMA/uxm-essentials/issues/437)) ([9667608](https://github.com/UXPLIMA/uxm-essentials/commit/96676081186bf73e187463072a349ba308331bb5)), closes [#436](https://github.com/UXPLIMA/uxm-essentials/issues/436)
+* **config:** refuse /teammsg and /tm to a muted player ([#442](https://github.com/UXPLIMA/uxm-essentials/issues/442)) ([9161888](https://github.com/UXPLIMA/uxm-essentials/commit/91618880ff053f4f97a0bceeacf072122a282c96)), closes [#441](https://github.com/UXPLIMA/uxm-essentials/issues/441)
+* **menu:** draw /rtp world names in the value colour ([#439](https://github.com/UXPLIMA/uxm-essentials/issues/439)) ([a87f23a](https://github.com/UXPLIMA/uxm-essentials/commit/a87f23acbbef23b701ec6a7b135618fa190c274a)), closes [#438](https://github.com/UXPLIMA/uxm-essentials/issues/438)
+
 ## [0.14.3](https://github.com/UXPLIMA/uxm-essentials/compare/v0.14.2...v0.14.3)
 
 ### Fixed
