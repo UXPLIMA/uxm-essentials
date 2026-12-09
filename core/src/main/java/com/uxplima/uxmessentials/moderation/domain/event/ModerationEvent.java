@@ -18,6 +18,7 @@ public sealed interface ModerationEvent extends DomainEvent
                 PlayerJailed,
                 PlayerUnjailed,
                 PlayerTempbanned,
+                PlayerUnbanned,
                 PlayerWarned,
                 PlayerIpBanned,
                 AltDetected,

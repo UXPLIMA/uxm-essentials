@@ -11,6 +11,7 @@ import com.uxplima.uxmessentials.api.bukkit.event.moderation.UxmJailLocationRemo
 import com.uxplima.uxmessentials.api.bukkit.event.moderation.UxmPlayerJailEvent;
 import com.uxplima.uxmessentials.api.bukkit.event.moderation.UxmPlayerMuteEvent;
 import com.uxplima.uxmessentials.api.bukkit.event.moderation.UxmPlayerTempbanEvent;
+import com.uxplima.uxmessentials.api.bukkit.event.moderation.UxmPlayerUnbanEvent;
 import com.uxplima.uxmessentials.api.bukkit.event.moderation.UxmPlayerUnjailEvent;
 import com.uxplima.uxmessentials.api.bukkit.event.moderation.UxmPlayerUnmuteEvent;
 import com.uxplima.uxmessentials.api.bukkit.event.moderation.UxmPlayerWarnEvent;
@@ -25,6 +26,7 @@ import com.uxplima.uxmessentials.moderation.domain.event.PlayerIpBanned;
 import com.uxplima.uxmessentials.moderation.domain.event.PlayerJailed;
 import com.uxplima.uxmessentials.moderation.domain.event.PlayerMuted;
 import com.uxplima.uxmessentials.moderation.domain.event.PlayerTempbanned;
+import com.uxplima.uxmessentials.moderation.domain.event.PlayerUnbanned;
 import com.uxplima.uxmessentials.moderation.domain.event.PlayerUnjailed;
 import com.uxplima.uxmessentials.moderation.domain.event.PlayerUnmuted;
 import com.uxplima.uxmessentials.moderation.domain.event.PlayerWarned;
@@ -101,6 +103,12 @@ public final class ModerationEventBridges {
                         fact.ban().until(),
                         Ban.endOf(fact.ban()).isEmpty(),
                         fact.at()),
+                fact -> Region.entity(fact.target()));
+        registry.register(
+                PlayerUnbanned.class,
+                UxmPlayerUnbanEvent.getHandlerList(),
+                fact -> new UxmPlayerUnbanEvent(
+                        fact.target().uuid(), fact.target().name(), fact.at()),
                 fact -> Region.entity(fact.target()));
         registry.register(
                 PlayerWarned.class,
