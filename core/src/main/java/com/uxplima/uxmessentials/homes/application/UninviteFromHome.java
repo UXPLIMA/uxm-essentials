@@ -30,10 +30,13 @@ public final class UninviteFromHome {
         Objects.requireNonNull(owner, "owner");
         Objects.requireNonNull(slot, "slot");
         Objects.requireNonNull(invited, "invited");
+        Map<String, String> placeholders =
+                Map.of("player", invited.name(), "slot", Integer.toString(slot.displayNumber()));
+        if (!invites.invites(owner, slot).contains(invited.uuid())) {
+            notifier.send(owner, HomesMessageKey.HOME_NOT_INVITED, placeholders);
+            return;
+        }
         invites.removeInvite(owner, slot, invited.uuid());
-        notifier.send(
-                owner,
-                HomesMessageKey.HOME_UNINVITED,
-                Map.of("player", invited.name(), "slot", Integer.toString(slot.displayNumber())));
+        notifier.send(owner, HomesMessageKey.HOME_UNINVITED, placeholders);
     }
 }

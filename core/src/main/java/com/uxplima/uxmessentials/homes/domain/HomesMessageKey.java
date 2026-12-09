@@ -43,6 +43,9 @@ public enum HomesMessageKey implements MessageKey {
     HOME_VISIBILITY_PRIVATE("home.visibility.private"),
     HOME_INVITED("home.invited"),
     HOME_UNINVITED("home.uninvited"),
+    HOME_NOT_INVITED("home.not-invited"),
+    HOME_INVITE_SELF("home.invite-self"),
+    HOME_VISIT_NOT_FOUND("home.visit-not-found"),
 
     // failures
     HOME_LIMIT_REACHED("home.limit-reached"),

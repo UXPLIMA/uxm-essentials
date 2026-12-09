@@ -36,6 +36,11 @@ public final class InviteToHome {
         Objects.requireNonNull(owner, "owner");
         Objects.requireNonNull(slot, "slot");
         Objects.requireNonNull(invited, "invited");
+        if (invited.uuid().equals(owner.uuid())) {
+            // The owner reaches their own home anyway; an invite to themselves would only clutter the list.
+            notifier.send(owner, HomesMessageKey.HOME_INVITE_SELF);
+            return Result.err(HomeError.NOT_ACCESSIBLE);
+        }
         if (repository.findSlot(owner, slot).isEmpty()) {
             notifier.send(owner, HomeError.NOT_FOUND.messageKey(), slotPlaceholder(slot));
             return Result.err(HomeError.NOT_FOUND);
