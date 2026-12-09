@@ -21,4 +21,5 @@ public sealed interface TeleportEvent extends DomainEvent
                 WarmupStarted,
                 WarmupCancelled,
                 PlayerTeleported,
-                BackLocationCaptured {}
+                BackLocationCaptured,
+                SpawnChanged {}

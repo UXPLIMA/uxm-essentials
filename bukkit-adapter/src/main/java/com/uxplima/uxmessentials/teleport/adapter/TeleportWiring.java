@@ -37,6 +37,7 @@ import com.uxplima.uxmessentials.shared.application.module.ModuleContext;
 import com.uxplima.uxmessentials.shared.application.permission.TeleportPermissions;
 import com.uxplima.uxmessentials.shared.application.port.ClaimService;
 import com.uxplima.uxmessentials.shared.application.port.ConfigStore;
+import com.uxplima.uxmessentials.shared.application.port.DomainEventPublisher;
 import com.uxplima.uxmessentials.shared.application.port.Logger;
 import com.uxplima.uxmessentials.shared.application.port.NetworkPresence;
 import com.uxplima.uxmessentials.shared.application.port.Scheduler;
@@ -75,6 +76,7 @@ import com.uxplima.uxmessentials.teleport.adapter.outbound.VanillaFallbackSpawnD
 import com.uxplima.uxmessentials.teleport.adapter.outbound.WorldGuardRegions;
 import com.uxplima.uxmessentials.teleport.adapter.outbound.nms.PlayerDataLogoutPositions;
 import com.uxplima.uxmessentials.teleport.application.AcceptTeleport;
+import com.uxplima.uxmessentials.teleport.application.AnnouncingSpawnDirectory;
 import com.uxplima.uxmessentials.teleport.application.AsyncSafeLocationFinder;
 import com.uxplima.uxmessentials.teleport.application.BiomePoolSlice;
 import com.uxplima.uxmessentials.teleport.application.BiomeTargetedSearch;
@@ -114,6 +116,7 @@ import com.uxplima.uxmessentials.teleport.application.port.TeleportExecutor;
 import com.uxplima.uxmessentials.teleport.application.port.TeleportFee;
 import com.uxplima.uxmessentials.teleport.domain.SearchBudget;
 import com.uxplima.uxmessentials.teleport.domain.TeleportMessageKey;
+import com.uxplima.uxmessentials.teleport.domain.event.SpawnChanged;
 import com.uxplima.uxmlib.claim.ClaimProvidersConfig;
 import com.uxplima.uxmlib.menu.Menus;
 import com.uxplima.uxmlib.menu.binding.MenuBindings;
@@ -201,7 +204,7 @@ public final class TeleportWiring {
         // so a HOME step in a configured respawn chain falls through whenever homes is disabled.
         MutableHomeRespawnLocator homeRespawnLocator = new MutableHomeRespawnLocator();
         MutableWarpRespawnLocator warpRespawnLocator = new MutableWarpRespawnLocator();
-        SpawnDirectory spawns = spawns(plugin, persistence, bus);
+        SpawnDirectory spawns = spawns(plugin, persistence, bus, kernel.events());
         RtpBundle rtp = buildRtp(plugin, kernel, config, settings, persistence, running, claimProviders, guardRegions);
         // The post-arrival grace shields an /rtp landing (Resistance + Slow-Falling + a no-fall-damage window);
         // it is both the engine's ArrivalGrace port and the fall-damage listener, so it is registered below.
@@ -634,15 +637,20 @@ public final class TeleportWiring {
         return network.enabled() ? network.localServer().serverScope().orElse(null) : null;
     }
 
-    private static SpawnDirectory spawns(Plugin plugin, Persistence persistence, Bus bus) {
+    private static SpawnDirectory spawns(Plugin plugin, Persistence persistence, Bus bus, DomainEventPublisher events) {
         // The durable jOOQ store holds the per-world spawns, the main spawn, named spawns and mirror
         // redirects; the decorator adds the vanilla world spawn as the bottom-of-chain last resort so
         // /spawn answers on a fresh server before any /setspawn.
         CachedSpawnDirectory cached = SpawnDirectories.cachedConcrete(persistence);
         cached.warmAll();
         // No frame announces a peer's /setspawn, so the shared rows come back in only through the bus resync.
-        bus.registry().registerResync(cached::warmAll);
-        return new VanillaFallbackSpawnDirectory(cached, plugin.getServer());
+        // A peer's spawn change reaches this server only that way, so the web map is told to read spawns again then.
+        bus.registry().registerResync(() -> {
+            cached.warmAll();
+            events.publish(new SpawnChanged());
+        });
+        // A spawn set or removed here is announced, so the web map shows it without a restart.
+        return new AnnouncingSpawnDirectory(new VanillaFallbackSpawnDirectory(cached, plugin.getServer()), events);
     }
 
     /**

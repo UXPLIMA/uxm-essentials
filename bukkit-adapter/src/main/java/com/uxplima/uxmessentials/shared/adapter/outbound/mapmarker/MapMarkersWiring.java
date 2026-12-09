@@ -97,11 +97,13 @@ public final class MapMarkersWiring {
 
     private static List<MapMarkerSource> sources(
             Server server, Persistence persistence, MapMarkerSettings settings, LocalServer local) {
+        // Warps are read from the database itself: the warps module's cache is a different instance, and a cache
+        // of our own would never hear of a warp created, moved or deleted after the first read.
         // Only warps and spawns have an enumerable source for the on-enable refresh. Homes have no
         // all-owners list (and are private), so they populate only via the opt-in HomeCreated/HomeDeleted
         // events the service handles directly: never bulk-rendered.
         return List.of(
-                new WarpMarkerSource(WarpRepositories.cached(persistence), settings),
+                new WarpMarkerSource(WarpRepositories.uncached(persistence), settings),
                 new SpawnMarkerSource(server, SpawnDirectories.jooq(persistence), settings, local));
     }
 
