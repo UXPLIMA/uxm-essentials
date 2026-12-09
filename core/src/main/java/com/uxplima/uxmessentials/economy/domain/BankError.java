@@ -16,6 +16,8 @@ public enum BankError {
     /** A bank with the requested id already exists. */
     ID_TAKEN(EconomyMessageKey.BANK_ID_TAKEN),
 
+    NAME_INVALID(EconomyMessageKey.BANK_NAME_INVALID),
+
     /** The named bank does not exist. */
     NOT_FOUND(EconomyMessageKey.BANK_NOT_FOUND),
 

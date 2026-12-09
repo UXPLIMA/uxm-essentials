@@ -18,6 +18,9 @@ public final class SharedBank {
     private final List<BankMember> members;
     private final long createdAt;
 
+    /** The longest bank name: the width of the {@code economy_shared_banks.name} column. */
+    public static final int MAX_NAME_LENGTH = 64;
+
     public SharedBank(
             String id, String name, Money balance, PlayerRef creator, List<BankMember> members, long createdAt) {
         this.id = Objects.requireNonNull(id, "id");

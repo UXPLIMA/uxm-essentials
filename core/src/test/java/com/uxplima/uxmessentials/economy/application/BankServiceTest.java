@@ -72,6 +72,19 @@ class BankServiceTest {
     }
 
     @Test
+    void aBlankOrOverlongNameIsRefusedAndNoBankIsMade() {
+        assertThat(service.createBank("x".repeat(65), DOLLARS, ALEX).asError()).contains(BankError.NAME_INVALID);
+        assertThat(service.createBank("   ", DOLLARS, ALEX).asError()).contains(BankError.NAME_INVALID);
+        assertThat(banks.findAll()).isEmpty();
+
+        assertThat(service.createBank("  " + "y".repeat(64) + "  ", DOLLARS, ALEX)
+                        .orElseThrow()
+                        .name())
+                .as("trimmed to the 64 characters the column holds")
+                .isEqualTo("y".repeat(64));
+    }
+
+    @Test
     void aNewBankIsEmptyAndLedByItsCreator() {
         SharedBank bank = service.createBank("guild", DOLLARS, ALEX).orElseThrow();
 
