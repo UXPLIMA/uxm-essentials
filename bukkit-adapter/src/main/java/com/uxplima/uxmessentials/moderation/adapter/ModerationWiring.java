@@ -640,7 +640,7 @@ public final class ModerationWiring {
         // The revoke use cases are built as named locals so /staffrollback drives the same instances the
         // standalone /unmute, /unban and /unwarn commands do: one audited path, no parallel rollback logic.
         Unmute unmute = new Unmute(repository, notifier, audit, kernel.events(), history, sync, clock);
-        Unban unban = new Unban(repository, notifier, audit, history);
+        Unban unban = new Unban(repository, notifier, audit, history, kernel.events(), clock);
         ClearWarns clearWarns = new ClearWarns(repository, notifier, audit);
         StaffRollback staffRollback =
                 new StaffRollback(sanctionHistory, repository, unban, unmute, notifier, audit, clock);

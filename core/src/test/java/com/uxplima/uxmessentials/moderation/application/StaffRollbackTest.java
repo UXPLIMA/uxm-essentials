@@ -29,7 +29,7 @@ class StaffRollbackTest {
         this.rollback = new StaffRollback(
                 history,
                 records,
-                new Unban(records, notifier.notifier(), audit, recorder),
+                new Unban(records, notifier.notifier(), audit, recorder, new RecordingEvents(), clock),
                 new Unmute(
                         records, notifier.notifier(), audit, new RecordingEvents(), recorder, SanctionSync.NONE, clock),
                 notifier.notifier(),
