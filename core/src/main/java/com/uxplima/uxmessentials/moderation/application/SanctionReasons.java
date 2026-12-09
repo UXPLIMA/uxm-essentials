@@ -1,9 +1,11 @@
 package com.uxplima.uxmessentials.moderation.application;
 
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
 import com.uxplima.uxmessentials.moderation.domain.DrawnReason;
+import com.uxplima.uxmessentials.moderation.domain.ModerationMessageKey;
 import com.uxplima.uxmessentials.shared.application.message.TrustedMarkup;
 import com.uxplima.uxmessentials.shared.application.port.Messages;
 import com.uxplima.uxmessentials.shared.domain.PlayerRef;
@@ -43,7 +45,8 @@ public final class SanctionReasons {
 
     /**
      * {@link #read} for a reason filled into another line: a drawn reason is catalogue markup and goes in as written
-     * ({@link TrustedMarkup}), a typed one is escaped there like any other value. Empty when there is no reason.
+     * ({@link TrustedMarkup}), a typed one is escaped there like any other value. With no reason at all it is the
+     * reader's line for that, so a line never shows empty brackets or a colon with nothing after it.
      */
     public static String shown(
             Messages messages, PlayerRef reader, Optional<String> text, Optional<DrawnReason> drawn) {
@@ -52,8 +55,13 @@ public final class SanctionReasons {
         Objects.requireNonNull(text, "text");
         Objects.requireNonNull(drawn, "drawn");
         return drawn.map(reason -> TrustedMarkup.of(capped(messages.resolve(reader, reason.line(), reason.args()))))
-                .or(() -> text)
-                .orElse("");
+                .or(() -> text.filter(typed -> !typed.isBlank()))
+                .orElseGet(() -> none(messages, reader));
+    }
+
+    /** The reader's line for a sanction without a reason, as markup to put in another line. */
+    public static String none(Messages messages, PlayerRef reader) {
+        return TrustedMarkup.of(messages.resolve(reader, ModerationMessageKey.MOD_REASON_NONE, Map.of()));
     }
 
     /** {@code reason} cut to {@link #MAX_REASON} characters, never splitting a surrogate pair. */

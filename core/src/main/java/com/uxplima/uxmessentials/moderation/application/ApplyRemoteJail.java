@@ -95,6 +95,6 @@ public final class ApplyRemoteJail {
                 "duration",
                 duration,
                 "reason",
-                sentence.reason().orElse(""));
+                SanctionReasons.shown(notifier::render, who, sentence.reason(), Optional.empty()));
     }
 }

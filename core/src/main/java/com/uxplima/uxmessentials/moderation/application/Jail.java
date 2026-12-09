@@ -158,7 +158,7 @@ public final class Jail {
                                 .map(SanctionDuration::format)
                                 .orElseGet(() -> notifier.fragment(
                                         target, ModerationMessageKey.MOD_GUI_VALUE_PERMANENT, Map.of())),
-                "reason", reason.orElse(""));
+                "reason", SanctionReasons.shown(notifier::render, target, reason, Optional.empty()));
         notifier.send(target, ModerationMessageKey.JAIL_NOTIFY_TARGET, ph);
     }
 

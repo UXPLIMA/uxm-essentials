@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 import com.uxplima.uxmessentials.moderation.application.port.ModerationRepository;
 import com.uxplima.uxmessentials.moderation.domain.JailEntry;
@@ -60,7 +61,7 @@ public final class ListJailed {
                 "player", name,
                 "jail", jail.jail(),
                 "issuer", jail.issuer().name(),
-                "reason", jail.reason().orElse(""),
+                "reason", SanctionReasons.shown(notifier::render, viewer, jail.reason(), Optional.empty()),
                 "remaining", remaining(viewer, jail));
     }
 

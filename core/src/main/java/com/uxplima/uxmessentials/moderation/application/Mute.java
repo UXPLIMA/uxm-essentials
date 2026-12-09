@@ -279,7 +279,7 @@ public final class Mute {
     private void notifyTarget(PlayerRef target, Optional<Duration> effective, Optional<String> reason) {
         Map<String, String> ph = Map.of(
                 "duration", effective.map(SanctionDuration::format).orElseGet(() -> permanent(target)),
-                "reason", reason.orElse(""));
+                "reason", SanctionReasons.shown(notifier::render, target, reason, Optional.empty()));
         notifier.send(target, ModerationMessageKey.MUTE_NOTIFY_TARGET, ph);
     }
 

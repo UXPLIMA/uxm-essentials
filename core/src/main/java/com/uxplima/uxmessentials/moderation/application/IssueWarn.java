@@ -80,7 +80,10 @@ public final class IssueWarn {
         int total = repository.appendWarn(target, warn);
         PlayerWarned event = new PlayerWarned(target, warn, total);
         history.warn(actor, target, reason, Optional.empty());
-        notifier.send(target, ModerationMessageKey.WARN_NOTIFY_TARGET, Map.of("reason", reason.orElse("")));
+        notifier.send(
+                target,
+                ModerationMessageKey.WARN_NOTIFY_TARGET,
+                Map.of("reason", SanctionReasons.shown(notifier::render, target, reason, Optional.empty())));
         events.publish(event);
         audit.warned(actor, target, true, reason);
         notifier.send(actor, ModerationMessageKey.WARN_APPLIED, applied(target, total));
