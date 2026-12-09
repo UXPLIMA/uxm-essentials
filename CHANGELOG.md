@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.14.2](https://github.com/UXPLIMA/uxm-essentials/compare/v0.14.1...v0.14.2)
+
+### Fixed
+
+- Web map markers survive a restart. Existing warps and spawns are drawn once the worlds are loaded; before, every
+  restart left the map without them.
+- `/uxmess reload` draws the warp and spawn markers again, as `config.conf` says.
+- `/warp move` and `/warp create` on a name that already has a warp move its marker on the web map.
+- On squaremap, an icon key no plugin registered, such as the shipped `portal`, `world` and `house`, shows as a
+  plain pin, one colour per kind, instead of a broken image.
+- On BlueMap, markers are drawn again whenever BlueMap starts or reloads.
+
 ## [0.14.1](https://github.com/UXPLIMA/uxm-essentials/compare/v0.14.0...v0.14.1)
 
 ### Fixed
