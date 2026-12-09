@@ -6,11 +6,11 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * A server warp: the kind an operator sets with {@code /setwarp} and every player shares.
+ * A server warp: the kind an operator sets with {@code /warp create} and every player shares.
  *
  * <p>The cost is the figure a visit would charge, absent when the warp is free, and the required permission is the
  * node the operator attached, absent when anyone may use it. Neither is a decision: a consumer that wants to know
- * whether a particular player may warp there should ask {@link UxmWarpsQuery#visibleTo}, which applies the same
+ * whether a particular player may warp there should ask {@link com.uxplima.uxmessentials.api.query.UxmWarpsQuery#visibleTo}, which applies the same
  * filter {@code /warps} does.
  *
  * @param name the warp's id, which is also what a player types

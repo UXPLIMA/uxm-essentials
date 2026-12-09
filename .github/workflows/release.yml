@@ -55,3 +55,36 @@ jobs:
           cd dist
           sha256sum ./*.jar | sed 's| \./| |' >SHA256SUMS
           gh release upload "$TAG" ./*.jar SHA256SUMS --repo "$GITHUB_REPOSITORY" --clobber
+
+  publish-api:
+    needs: release-please
+    if: needs.release-please.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+      - env:
+          UXPLIMA_NEXUS_USER: ${{ secrets.UXPLIMA_NEXUS_USER }}
+          UXPLIMA_NEXUS_PASS: ${{ secrets.UXPLIMA_NEXUS_PASS }}
+          VERSION: ${{ needs.release-please.outputs.version }}
+        # The developer API only: the plugin jar itself is attached to the GitHub release by the jar job. One upload
+        # at a time, since the repository answers a burst of parallel uploads with 429 Too Many Requests.
+        run: ./gradlew :api:publish :bukkit-api:publish --no-parallel -PprojectVersion="$VERSION"
+      - env:
+          VERSION: ${{ needs.release-please.outputs.version }}
+        # bukkit-api is published last, so its jar arriving means both did.
+        run: |
+          base="https://repo.uxplima.com/repository/maven-releases/com/uxplima/uxmessentials/uxmessentials-bukkit-api/$VERSION"
+          for file in "uxmessentials-bukkit-api-$VERSION.pom" "uxmessentials-bukkit-api-$VERSION.jar"; do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' --head "$base/$file")
+            echo "$file answered $code"
+            [ "$code" = 200 ]
+          done
