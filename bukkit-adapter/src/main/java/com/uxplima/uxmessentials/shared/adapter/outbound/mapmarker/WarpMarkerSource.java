@@ -15,7 +15,7 @@ import org.jspecify.annotations.NullMarked;
 /**
  * The warp {@link MapMarkerSource}: every server-wide warp in the {@link WarpRepository}, mapped to a
  * {@link MapMarker} with the configured warp icon and the expanded tooltip. Read on refresh (enable / reload)
- * off the main thread, since {@link WarpRepository#all()} touches the (cached) database.
+ * off the main thread, since {@link WarpRepository#all()} reads the database.
  */
 @NullMarked
 final class WarpMarkerSource implements MapMarkerSource {

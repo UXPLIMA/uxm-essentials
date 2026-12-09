@@ -1,12 +1,17 @@
 package com.uxplima.uxmessentials.shared.application.mapmarker;
 
+import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 import com.uxplima.uxmessentials.homes.domain.event.HomeCreated;
 import com.uxplima.uxmessentials.homes.domain.event.HomeDeleted;
 import com.uxplima.uxmessentials.shared.domain.DomainEvent;
 import com.uxplima.uxmessentials.shared.domain.Position;
+import com.uxplima.uxmessentials.teleport.domain.event.SpawnChanged;
 import com.uxplima.uxmessentials.warps.domain.event.WarpCreated;
 import com.uxplima.uxmessentials.warps.domain.event.WarpDeleted;
 import com.uxplima.uxmessentials.warps.domain.event.WarpMoved;
@@ -16,7 +21,13 @@ import com.uxplima.uxmessentials.warps.domain.event.WarpMoved;
  * server's warps, spawns, and (opt-in) homes. {@link #refreshAll()} re-reads every enabled source and
  * re-publishes its markers, the on-enable and on-reload path, while {@link #onEvent(DomainEvent)} reacts to
  * a single warp/home create, move or delete so an individual marker is added, moved or removed without
- * re-rendering the whole layer.
+ * re-rendering the whole layer. A {@link SpawnChanged} reads the spawns again, since a spawn has no event of its
+ * own that says where it went.
+ *
+ * <p>A refresh draws what its source holds now and takes off the map every marker of that kind it drew before that
+ * the source no longer holds, such as a warp deleted on another server of the network. The ids drawn are kept per
+ * kind for that, and every method holds this instance's lock, since a refresh and the events run off the tick on
+ * different threads.
  *
  * <p>Every render decision folds {@link MapMarkerSettings#renders(MapMarkerKind)} first: a disabled master
  * switch or a kind whose toggle is off publishes nothing and reads no source, so the private-home source is
@@ -29,6 +40,7 @@ public final class MapMarkerService {
     private final MapMarkerPublisher publisher;
     private final MapMarkerSettings settings;
     private final List<MapMarkerSource> sources;
+    private final Map<MapMarkerKind, Set<String>> drawn = new EnumMap<>(MapMarkerKind.class);
 
     public MapMarkerService(MapMarkerPublisher publisher, MapMarkerSettings settings, List<MapMarkerSource> sources) {
         this.publisher = Objects.requireNonNull(publisher, "publisher");
@@ -37,16 +49,35 @@ public final class MapMarkerService {
     }
 
     /** Re-read every enabled source and re-publish its markers (the on-enable / on-reload path). */
-    public void refreshAll() {
+    public synchronized void refreshAll() {
         for (MapMarkerSource source : sources) {
-            if (settings.renders(source.kind())) {
-                publisher.publishAll(source.currentMarkers());
-            }
+            refresh(source);
         }
     }
 
+    private void refresh(MapMarkerSource source) {
+        MapMarkerKind kind = source.kind();
+        if (!settings.renders(kind)) {
+            return;
+        }
+        List<MapMarker> now = source.currentMarkers();
+        publisher.publishAll(now);
+        Set<String> ids = new HashSet<>();
+        now.forEach(marker -> ids.add(marker.id()));
+        for (String before : drawnOf(kind)) {
+            if (!ids.contains(before)) {
+                publisher.remove(before);
+            }
+        }
+        drawn.put(kind, ids);
+    }
+
+    private Set<String> drawnOf(MapMarkerKind kind) {
+        return drawn.computeIfAbsent(kind, ignored -> new HashSet<>());
+    }
+
     /** React to a single warp/home create, move or delete, adding, moving or removing exactly that marker. */
-    public void onEvent(DomainEvent event) {
+    public synchronized void onEvent(DomainEvent event) {
         Objects.requireNonNull(event, "event");
         switch (event) {
             case WarpCreated created -> publishWarp(created.name().value(), created.location());
@@ -58,6 +89,7 @@ public final class MapMarkerService {
                 remove(
                         MapMarkerKind.HOME,
                         homeName(deleted.owner().uuid(), deleted.slot().index()));
+            case SpawnChanged changed -> refreshSpawns();
             default -> {
                 // Not a marker-bearing event; nothing to render.
             }
@@ -68,7 +100,17 @@ public final class MapMarkerService {
         if (!settings.renders(MapMarkerKind.WARP)) {
             return;
         }
-        publisher.publish(marker(MapMarkerKind.WARP, name, at));
+        MapMarker warp = marker(MapMarkerKind.WARP, name, at);
+        publisher.publish(warp);
+        drawnOf(MapMarkerKind.WARP).add(warp.id());
+    }
+
+    private void refreshSpawns() {
+        for (MapMarkerSource source : sources) {
+            if (source.kind() == MapMarkerKind.SPAWN) {
+                refresh(source);
+            }
+        }
     }
 
     private void publishHome(HomeCreated created) {
@@ -83,7 +125,9 @@ public final class MapMarkerService {
         if (!settings.renders(kind)) {
             return;
         }
-        publisher.remove(MapMarker.idFor(kind, name));
+        String id = MapMarker.idFor(kind, name);
+        publisher.remove(id);
+        drawnOf(kind).remove(id);
     }
 
     private MapMarker marker(MapMarkerKind kind, String name, Position at) {

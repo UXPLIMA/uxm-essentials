@@ -26,6 +26,16 @@ public final class WarpRepositories {
     }
 
     /**
+     * A jOOQ {@link WarpRepository} with no cache of its own, for a reader that is not told of every write, such as
+     * the web map markers: a cache only the warps module invalidates would hand that reader the warps as they were
+     * when it first read them.
+     */
+    public static WarpRepository uncached(Persistence persistence) {
+        Objects.requireNonNull(persistence, "persistence");
+        return new JooqWarpRepository(persistence.dsl());
+    }
+
+    /**
      * The cached jOOQ {@link WarpRepository} as its concrete decorator type, so the wiring can hand the
      * cross-server bus an invalidation hook on the same cache the commands read, a remote {@code /setwarp}
      * drops the cached warp set. Same backing as {@link #cached}; this overload exposes the decorator only so

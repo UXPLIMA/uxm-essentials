@@ -4,19 +4,21 @@ import static com.uxplima.uxmessentials.testing.Fixtures.SAM;
 import static com.uxplima.uxmessentials.testing.Fixtures.WORLD;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
 import com.uxplima.uxmessentials.shared.domain.Position;
+import com.uxplima.uxmessentials.teleport.domain.event.SpawnChanged;
 import com.uxplima.uxmessentials.warps.domain.WarpName;
 import com.uxplima.uxmessentials.warps.domain.event.WarpCreated;
 import com.uxplima.uxmessentials.warps.domain.event.WarpDeleted;
 import com.uxplima.uxmessentials.warps.domain.event.WarpMoved;
 import org.junit.jupiter.api.Test;
 
-/** What a web map shows as warps are drawn, created, moved and deleted. */
+/** What a web map shows as warps and spawns are drawn, created, moved and deleted. */
 class MapMarkerServiceTest {
 
     private static final WarpName MARKET = WarpName.of("market");
@@ -96,6 +98,47 @@ class MapMarkerServiceTest {
         assertThat(map.shown()).isEmpty();
     }
 
+    @Test
+    void aRefreshTakesOffAWarpItsSourceNoLongerHolds() {
+        Held warps = new Held(MapMarkerKind.WARP, marker("market", 10, 64, 20), marker("arena", -5, 64, 7));
+        MapMarkerService service = new MapMarkerService(map, ALL_ON, List.of(warps));
+        service.refreshAll();
+
+        warps.hold(marker("arena", -5, 64, 7));
+        service.refreshAll();
+
+        assertThat(map.shown()).containsOnlyKeys("warp:arena");
+    }
+
+    @Test
+    void aRefreshTakesOffAWarpCreatedSinceThatTheSourceNoLongerHolds() {
+        Held warps = new Held(MapMarkerKind.WARP);
+        MapMarkerService service = new MapMarkerService(map, ALL_ON, List.of(warps));
+        service.onEvent(new WarpCreated(MARKET, SAM, Position.of(WORLD, 10, 64, 20)));
+
+        service.refreshAll();
+
+        assertThat(map.shown()).as("deleted on another server").isEmpty();
+    }
+
+    @Test
+    void aSpawnChangeDrawsTheSpawnsAgainAndTakesOffOneThatWasRemoved() {
+        Held spawns = new Held(MapMarkerKind.SPAWN, spawn("world", 0, 64, 0));
+        Held warps = new Held(MapMarkerKind.WARP, marker("market", 10, 64, 20));
+        MapMarkerService service = new MapMarkerService(map, ALL_ON, List.of(warps, spawns));
+        service.refreshAll();
+
+        spawns.hold(spawn("main", 50, 70, 50));
+        service.onEvent(new SpawnChanged());
+
+        assertThat(map.shown()).containsOnlyKeys("spawn:main", "warp:market");
+        assertThat(map.shown().get("spawn:main")).isEqualTo(spawn("main", 50, 70, 50));
+    }
+
+    private static MapMarker spawn(String name, double x, double y, double z) {
+        return MapMarker.of(MapMarkerKind.SPAWN, name, name, WORLD.name(), x, y, z);
+    }
+
     private static MapMarker marker(String name, double x, double y, double z) {
         return MapMarker.of(MapMarkerKind.WARP, name, name, WORLD.name(), x, y, z);
     }
@@ -112,6 +155,32 @@ class MapMarkerServiceTest {
                 return List.of(markers);
             }
         };
+    }
+
+    /** A source whose markers a test changes between refreshes. */
+    private static final class Held implements MapMarkerSource {
+
+        private final MapMarkerKind kind;
+        private List<MapMarker> markers;
+
+        Held(MapMarkerKind kind, MapMarker... markers) {
+            this.kind = kind;
+            this.markers = List.of(markers);
+        }
+
+        void hold(MapMarker... now) {
+            markers = new ArrayList<>(List.of(now));
+        }
+
+        @Override
+        public MapMarkerKind kind() {
+            return kind;
+        }
+
+        @Override
+        public List<MapMarker> currentMarkers() {
+            return List.copyOf(markers);
+        }
     }
 
     /** A web map: the markers it shows, by id, each replaced when published again. */
