@@ -261,7 +261,12 @@ public final class KitCommand extends KitCommandSupport implements CommandRegist
         if (sender == null) {
             return 0;
         }
-        KitId id = KitId.of(ctx.getArgument("name", String.class));
+        String name = ctx.getArgument("name", String.class);
+        if (!KitId.creatable(name)) {
+            feedback.send(sender, KitsMessageKey.KIT_EDITOR_ERROR_INVALID_NAME);
+            return 0;
+        }
+        KitId id = KitId.of(name);
         KitDefinition definition = KitDefinition.repeatable(id, inventoryItems(sender), Duration.ZERO);
         services.createKit().create(ref(sender), definition);
         return Command.SINGLE_SUCCESS;

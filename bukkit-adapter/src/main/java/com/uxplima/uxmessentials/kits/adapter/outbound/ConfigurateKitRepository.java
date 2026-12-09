@@ -119,14 +119,30 @@ public final class ConfigurateKitRepository implements KitRepository {
         return Objects.requireNonNull(kits.get(), "kits");
     }
 
-    private Path fileFor(String id) {
-        return dir.resolve(id + SUFFIX);
+    /**
+     * The file a kit lives in, directly in the kits folder. An id that would name a path (a separator, a parent
+     * step) or a name the file system refuses is never written: new ids are checked when they are created, and this
+     * holds for ids from anywhere else.
+     */
+    private Path fileFor(String id) throws IOException {
+        if (id.contains("/") || id.contains("\\") || id.contains("..")) {
+            throw new IOException("kit id is not a file name: " + id);
+        }
+        try {
+            Path file = dir.resolve(id + SUFFIX);
+            if (!dir.equals(file.getParent())) {
+                throw new IOException("kit id is not a file name: " + id);
+            }
+            return file;
+        } catch (java.nio.file.InvalidPathException refused) {
+            throw new IOException("kit id is not a file name: " + id, refused);
+        }
     }
 
     private void writeKitFile(KitDefinition definition) throws IOException {
         Files.createDirectories(dir);
         Path target = fileFor(definition.id().value());
-        Path temp = dir.resolve(definition.id().value() + SUFFIX + ".tmp");
+        Path temp = target.resolveSibling(target.getFileName() + ".tmp");
         CommentedConfigurationNode root = CommentedConfigurationNode.root();
         KitCodec.write(root, definition, previousFile(target));
         HoconConfigurationLoader.builder().path(temp).build().save(root);

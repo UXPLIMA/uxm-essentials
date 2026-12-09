@@ -3,6 +3,8 @@ package com.uxplima.uxmessentials.warps.domain;
 import java.util.Locale;
 import java.util.Objects;
 
+import com.uxplima.uxmessentials.shared.domain.InvalidNameException;
+
 /**
  * A warp's name, normalised to its canonical lowercase form so uniqueness and lookup are
  * case-insensitive: {@code /setwarp Shop} and {@code /warp shop} address the same warp.
@@ -29,10 +31,10 @@ public record WarpName(String value) {
         Objects.requireNonNull(raw, "raw");
         String normalised = raw.strip().toLowerCase(Locale.ROOT);
         if (normalised.isEmpty()) {
-            throw new IllegalArgumentException("warp name must not be blank");
+            throw new InvalidNameException("warp name must not be blank", MAX_LENGTH);
         }
         if (normalised.length() > MAX_LENGTH) {
-            throw new IllegalArgumentException("warp name must be at most " + MAX_LENGTH + " characters");
+            throw new InvalidNameException("warp name must be at most " + MAX_LENGTH + " characters", MAX_LENGTH);
         }
         return new WarpName(normalised);
     }

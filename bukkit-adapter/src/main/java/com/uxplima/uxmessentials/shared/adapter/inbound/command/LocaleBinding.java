@@ -2,6 +2,7 @@ package com.uxplima.uxmessentials.shared.adapter.inbound.command;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -23,6 +24,7 @@ import com.uxplima.uxmessentials.shared.application.message.LocaleScope;
 import com.uxplima.uxmessentials.shared.application.port.LocaleStore;
 import com.uxplima.uxmessentials.shared.application.port.Logger;
 import com.uxplima.uxmessentials.shared.application.port.Messages;
+import com.uxplima.uxmessentials.shared.domain.InvalidNameException;
 import com.uxplima.uxmessentials.shared.domain.message.SharedMessageKey;
 import com.uxplima.uxmlib.command.Sender;
 import org.jspecify.annotations.NullMarked;
@@ -46,6 +48,8 @@ import org.jspecify.annotations.NullMarked;
  * Paper's dispatcher and leave the player with a raw red "unexpected error" plus a console stacktrace; here
  * it is caught, recorded for the operator with the offending input, and answered with the localized
  * {@link SharedMessageKey#COMMAND_ERROR} line, reporting the command handled so Brigadier adds no usage spam.
+ * An {@link InvalidNameException} is input, not a bug: it is answered with
+ * {@link SharedMessageKey#COMMAND_NAME_INVALID} naming the limit, and nothing is logged.
  * A {@link CommandSyntaxException} is Brigadier's own control flow (usage / parse failures) and is always
  * rethrown unchanged.
  */
@@ -114,6 +118,9 @@ public final class LocaleBinding {
         }
         try {
             return delegate.run(ctx); // console / command block has no client locale to bind
+        } catch (InvalidNameException typed) {
+            feedback.send(Sender.audience(ctx.getSource()), SharedMessageKey.COMMAND_NAME_INVALID, limit(typed));
+            return Command.SINGLE_SUCCESS;
         } catch (RuntimeException bug) {
             // CommandSyntaxException is checked, so it slips past this catch and surfaces as Brigadier expects.
             return reportFailure(ctx, Sender.audience(ctx.getSource()), bug);
@@ -131,6 +138,10 @@ public final class LocaleBinding {
                 result[0] = delegate.run(ctx);
             } catch (CommandSyntaxException control) {
                 syntax[0] = control; // Brigadier control flow: rethrown untouched below.
+            } catch (InvalidNameException typed) {
+                // Input, not a bug: the player hears the limit and the console stays quiet.
+                feedback.send(player, SharedMessageKey.COMMAND_NAME_INVALID, limit(typed));
+                result[0] = Command.SINGLE_SUCCESS;
             } catch (RuntimeException failure) {
                 bug[0] = failure;
                 feedback.send(player, SharedMessageKey.COMMAND_ERROR); // in scope: renders in the bound locale
@@ -144,6 +155,10 @@ public final class LocaleBinding {
             logFailure(ctx, bug[0]); // the player already saw the friendly reply inside the scope
         }
         return result[0];
+    }
+
+    private static Map<String, String> limit(InvalidNameException typed) {
+        return Map.of("max", Integer.toString(typed.maxLength()));
     }
 
     /** Answer a non-player source with the friendly line, record the fault, and report the command handled. */

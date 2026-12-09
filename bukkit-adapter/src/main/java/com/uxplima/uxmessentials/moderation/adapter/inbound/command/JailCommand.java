@@ -13,6 +13,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.uxplima.uxmessentials.moderation.adapter.ModerationServices;
 import com.uxplima.uxmessentials.moderation.adapter.inbound.gui.JailGuiViews;
+import com.uxplima.uxmessentials.moderation.domain.StoredJail;
 import com.uxplima.uxmessentials.shared.adapter.inbound.command.CommandRegistration;
 import com.uxplima.uxmessentials.shared.adapter.inbound.command.CommandSuggestions;
 import com.uxplima.uxmessentials.shared.adapter.outbound.BukkitRefs;
@@ -105,6 +106,8 @@ public final class JailCommand extends ModerationCommandSupport implements Comma
     private int run(CommandContext<CommandSourceStack> ctx, String duration, Optional<String> reason) {
         PlayerRef actor = actor(ctx);
         String jail = ctx.getArgument("jail", String.class);
+        // Checked here, on the command's thread, so a name over the limit is answered with the limit.
+        StoredJail.normalise(jail);
         Optional<PlayerRef> target = targetByName(ctx, ctx.getArgument("player", String.class));
         target.ifPresent(to -> offTick(actor, to, () -> services.jail().jail(actor, to, jail, duration, reason)));
         return Command.SINGLE_SUCCESS;
@@ -113,6 +116,8 @@ public final class JailCommand extends ModerationCommandSupport implements Comma
     private int runDelete(CommandContext<CommandSourceStack> ctx) {
         PlayerRef actor = actor(ctx);
         String name = ctx.getArgument("name", String.class);
+        // Checked here, on the command's thread, so a name over the limit is answered with the limit.
+        StoredJail.normalise(name);
         offTick(actor, () -> services.delJail().delete(actor, name));
         return Command.SINGLE_SUCCESS;
     }

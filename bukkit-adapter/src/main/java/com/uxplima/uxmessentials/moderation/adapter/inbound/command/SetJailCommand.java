@@ -15,6 +15,7 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.uxplima.uxmessentials.moderation.adapter.ModerationServices;
+import com.uxplima.uxmessentials.moderation.domain.StoredJail;
 import com.uxplima.uxmessentials.shared.adapter.inbound.command.CommandRegistration;
 import com.uxplima.uxmessentials.shared.adapter.inbound.command.CommandSuggestions;
 import com.uxplima.uxmessentials.shared.adapter.outbound.BukkitRefs;
@@ -68,6 +69,8 @@ public final class SetJailCommand extends ModerationCommandSupport implements Co
         String name = ctx.getArgument("name", String.class);
         PlayerRef actor = actor(ctx);
         Position at = position(sender);
+        // Checked here, on the command's thread, so a name over the limit is answered with the limit.
+        StoredJail.normalise(name);
         offTick(actor, () -> services.setJail().set(actor, name, at));
         return Command.SINGLE_SUCCESS;
     }
@@ -107,6 +110,8 @@ public final class SetJailCommand extends ModerationCommandSupport implements Co
         PlayerRef actor = actor(ctx);
         String name = StringArgumentType.getString(ctx, "name");
         Position at = new Position(BukkitRefs.toRef(world), x, y, z, yaw, pitch);
+        // Checked here, on the command's thread, so a name over the limit is answered with the limit.
+        StoredJail.normalise(name);
         offTick(actor, () -> services.setJail().set(actor, name, at));
         return Command.SINGLE_SUCCESS;
     }

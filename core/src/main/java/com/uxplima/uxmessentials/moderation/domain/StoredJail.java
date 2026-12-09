@@ -4,6 +4,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 
+import com.uxplima.uxmessentials.shared.domain.InvalidNameException;
 import com.uxplima.uxmessentials.shared.domain.Position;
 
 /**
@@ -75,10 +76,11 @@ public record StoredJail(String name, Position location, Optional<String> server
         Objects.requireNonNull(rawName, "rawName");
         String normalised = rawName.strip().toLowerCase(Locale.ROOT);
         if (normalised.isEmpty()) {
-            throw new IllegalArgumentException("jail name must not be blank");
+            throw new InvalidNameException("jail name must not be blank", MAX_NAME_LENGTH);
         }
         if (normalised.length() > MAX_NAME_LENGTH) {
-            throw new IllegalArgumentException("jail name must be at most " + MAX_NAME_LENGTH + " characters");
+            throw new InvalidNameException(
+                    "jail name must be at most " + MAX_NAME_LENGTH + " characters", MAX_NAME_LENGTH);
         }
         return normalised;
     }

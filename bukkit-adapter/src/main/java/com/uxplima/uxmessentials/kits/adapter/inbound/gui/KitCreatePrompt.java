@@ -65,7 +65,7 @@ public final class KitCreatePrompt {
 
     private void onName(Player player, PlayerRef viewer, String name, Runnable reopen) {
         String clean = sanitizeId(name);
-        if (clean.isEmpty()) {
+        if (clean.isEmpty() || !KitId.creatable(clean)) {
             player.sendMessage(StyledText.render(
                     messages.resolve(viewer, KitsMessageKey.KIT_EDITOR_ERROR_INVALID_NAME, java.util.Map.of())));
             reopen.run();
