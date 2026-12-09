@@ -71,7 +71,7 @@ public final class RtpMenu {
         bindings.list(
                 "teleport:rtp-worlds", ctx -> ctx.subject(WorldLevel.class).rows());
         MenuText.text(bindings, "rtp_world_icon", ctx -> rowOf(ctx).icon());
-        MenuText.text(bindings, "rtp_world_name", ctx -> rowOf(ctx).name());
+        MenuText.markup(bindings, "rtp_world_name", ctx -> rowOf(ctx).name());
         bindings.action("teleport:rtp-world", this::clickWorld);
         menus.registerSpec(SPEC_ID, MenuSpecs.loadOrBundled(SPEC_RESOURCE, dataFolder, 6, EngineLog.of(log)));
     }
