@@ -32,7 +32,7 @@ public enum TeleportMessageKey implements MessageKey {
     TPA_LIST_ENTRY("teleport.tpa.list-entry"),
     TPA_TOGGLE_ON("teleport.tpa.toggle-on"),
     TPA_TOGGLE_OFF("teleport.tpa.toggle-off"),
-    // a target on another backend denied the request; the requester is told, since they cannot see it happen
+    // the target denied the request; the requester is told, on this backend or another, since they cannot see it
     TPA_DENIED_REMOTE("teleport.tpa.denied-remote"),
 
     // a teleport to a player on another backend: the hop notices, shared by accepted requests and staff teleports

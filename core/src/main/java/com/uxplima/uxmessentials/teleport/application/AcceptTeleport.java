@@ -104,6 +104,9 @@ public final class AcceptTeleport {
                 Map.of("player", request.requester().name()));
         if (remote.isRemote(request.id())) {
             remote.denied(denied.request());
+        } else {
+            // A requester on this server hears the same line one on another server gets from their own backend.
+            notifier.send(request.requester(), TeleportMessageKey.TPA_DENIED_REMOTE, Map.of("player", target.name()));
         }
         return Result.ok();
     }
