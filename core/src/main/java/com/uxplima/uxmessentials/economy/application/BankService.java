@@ -78,12 +78,16 @@ public final class BankService {
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(currency, "currency");
         Objects.requireNonNull(creator, "creator");
+        String trimmed = name.strip();
+        if (trimmed.isEmpty() || trimmed.length() > SharedBank.MAX_NAME_LENGTH) {
+            return Result.err(BankError.NAME_INVALID);
+        }
         Optional<String> id = freshId();
         if (id.isEmpty()) {
             return Result.err(BankError.ID_TAKEN);
         }
         List<BankMember> members = List.of(new BankMember(creator, BankRole.LEADER));
-        SharedBank bank = new SharedBank(id.get(), name, Money.zero(currency), creator, members, clock.millis());
+        SharedBank bank = new SharedBank(id.get(), trimmed, Money.zero(currency), creator, members, clock.millis());
         bankRepository.save(bank);
         return Result.ok(bank);
     }

@@ -256,6 +256,7 @@ public enum EconomyMessageKey implements MessageKey {
 
     // Shared banks
     BANK_ID_TAKEN("bank.id-taken"),
+    BANK_NAME_INVALID("bank.name-invalid"),
     BANK_NOT_FOUND("bank.not-found"),
     BANK_NO_PERMISSION("bank.no-permission"),
     BANK_INSUFFICIENT_FUNDS("bank.insufficient-funds"),
