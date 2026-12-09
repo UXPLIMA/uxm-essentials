@@ -2249,7 +2249,9 @@ public final class PluginModule {
                 menuBindings,
                 plugin.getDataFolder().toPath(),
                 links.livePeers,
-                plugin::isEnabled);
+                plugin::isEnabled,
+                links.requestIgnores,
+                links.hiddenPlayers);
         wired.commands().forEach(resources::addCommand);
         wired.listeners().forEach(resources::addListener);
         resources.onClose(wired::closeAll);
@@ -2521,7 +2523,9 @@ public final class PluginModule {
                 claimProviders,
                 guardRegions,
                 links.hops,
-                links.presence);
+                links.presence,
+                links.requestIgnores,
+                links.hiddenPlayers);
         wired.commands().forEach(resources::addCommand);
         wired.listeners().forEach(resources::addListener);
         wired.startBackgroundWork();
@@ -3145,6 +3149,12 @@ public final class PluginModule {
         resources.onClose(wired::stop);
         links.mutePolicy = wired.mutePolicy();
         links.afkStatus = wired.afkStatus();
+        // /ignore for everything refuses the ignored player's teleport and trade requests too.
+        com.uxplima.uxmessentials.messaging.application.port.IgnoreStore ignoreLists =
+                wired.stores().ignores();
+        links.requestIgnores.bind((owner, other) -> ignoreLists
+                .load(owner)
+                .blocks(other, com.uxplima.uxmessentials.messaging.domain.IgnoreChannel.REQUEST));
         // A menu's whisper action is a private message from the clicking player, routed as /msg routes one. The text
         // is the operator's, so it keeps its styling.
         MessagingActions.bindWhispers((from, target, text) -> wired.privateMessages()
@@ -3513,6 +3523,10 @@ public final class PluginModule {
         links.vanishStore = wired.vanishStore();
         links.vanishToggle = wired.toggleVanish();
         links.vanishLevelResolver = wired.levels();
+        com.uxplima.uxmessentials.vanish.application.port.VanishStore vanished = wired.vanishStore();
+        com.uxplima.uxmessentials.vanish.application.port.VanishLevelResolver seeLevels = wired.levels();
+        links.hiddenPlayers.bind((target, viewer) -> !target.equals(viewer)
+                && !vanished.snapshot().canSee(viewer.uuid(), target.uuid(), seeLevels.seeLevel(viewer)));
         com.uxplima.uxmessentials.teleport.adapter.MutableRequestVisibility requestVisibility = links.requestVisibility;
         if (requestVisibility != null) {
             requestVisibility.bind(new com.uxplima.uxmessentials.teleport.adapter.outbound.VanishRequestVisibility(
@@ -4263,6 +4277,12 @@ public final class PluginModule {
         private com.uxplima.uxmessentials.playerstate.adapter.outbound.@org.jspecify.annotations.Nullable MutablePlaytimeAfkStatus
                 playtimeAfkStatus;
         private @org.jspecify.annotations.Nullable MutableJailGate jailGate;
+        // Whom a player has ignored for everything and who is vanished from whom, read by teleport requests and trade,
+        // which wire before messaging and vanish bind these.
+        private final com.uxplima.uxmessentials.shared.adapter.outbound.MutableRequestIgnores requestIgnores =
+                new com.uxplima.uxmessentials.shared.adapter.outbound.MutableRequestIgnores();
+        private final com.uxplima.uxmessentials.shared.adapter.outbound.MutableHiddenPlayers hiddenPlayers =
+                new com.uxplima.uxmessentials.shared.adapter.outbound.MutableHiddenPlayers();
         // The vanish seam cross-server teleport requests are judged with, rebound when vanish wires after teleport.
         private com.uxplima.uxmessentials.teleport.adapter.@org.jspecify.annotations.Nullable MutableRequestVisibility
                 requestVisibility;

@@ -46,4 +46,9 @@ public enum IgnoreScope {
     public boolean blocksMail() {
         return this == ALL || this == MAIL;
     }
+
+    /** True when this scope suppresses requests: {@code /tpa}, {@code /tpahere} and {@code /trade}. Only {@link #ALL}. */
+    public boolean blocksRequests() {
+        return this == ALL;
+    }
 }

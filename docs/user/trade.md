@@ -7,6 +7,10 @@ staked too when an economy is installed. The settings are in `modules/trade/conf
 `uxmessentials.trade.use` ([permissions](permissions-gameplay.md#trade)). A trade with a player on another server
 goes through the shared escrow, see [network.md](network.md).
 
+A player who `/ignore`s someone for everything does not get their trade requests; the sender is told they cannot send
+that player one. A request to a player on this server who is vanished from the sender is answered as for a name nobody
+here holds.
+
 ## Where the items go
 
 An offered stack leaves the player's inventory while it sits in the window. Every way a trade ends hands each stack

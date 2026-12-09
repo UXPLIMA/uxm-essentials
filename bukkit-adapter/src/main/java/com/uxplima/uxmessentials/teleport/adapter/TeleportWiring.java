@@ -38,8 +38,10 @@ import com.uxplima.uxmessentials.shared.application.permission.TeleportPermissio
 import com.uxplima.uxmessentials.shared.application.port.ClaimService;
 import com.uxplima.uxmessentials.shared.application.port.ConfigStore;
 import com.uxplima.uxmessentials.shared.application.port.DomainEventPublisher;
+import com.uxplima.uxmessentials.shared.application.port.HiddenPlayers;
 import com.uxplima.uxmessentials.shared.application.port.Logger;
 import com.uxplima.uxmessentials.shared.application.port.NetworkPresence;
+import com.uxplima.uxmessentials.shared.application.port.RequestIgnores;
 import com.uxplima.uxmessentials.shared.application.port.Scheduler;
 import com.uxplima.uxmessentials.shared.application.port.Warmups;
 import com.uxplima.uxmessentials.shared.domain.PlayerRef;
@@ -169,8 +171,12 @@ public final class TeleportWiring {
             ClaimProvidersConfig claimProviders,
             ProtectedLand guardRegions,
             CrossServerHops hops,
-            NetworkPresence presence) {
+            NetworkPresence presence,
+            RequestIgnores ignores,
+            HiddenPlayers hidden) {
         Objects.requireNonNull(plugin, "plugin");
+        Objects.requireNonNull(ignores, "ignores");
+        Objects.requireNonNull(hidden, "hidden");
         Objects.requireNonNull(ctx, "ctx");
         Objects.requireNonNull(persistence, "persistence");
         Objects.requireNonNull(bus, "bus");
@@ -228,7 +234,9 @@ public final class TeleportWiring {
                 fee,
                 graceGuard,
                 crossServer,
-                PendingRelocationStores.of(persistence));
+                PendingRelocationStores.of(persistence),
+                ignores,
+                hidden);
         RequestExpirySweep sweep = new RequestExpirySweep(
                 kernel.scheduler(), services.requests(), services.acceptTeleport(), kernel.log(), running::get);
         RespawnListener respawnListener = new RespawnListener(
@@ -317,7 +325,9 @@ public final class TeleportWiring {
             TeleportFee fee,
             ArrivalGrace grace,
             CrossServer crossServer,
-            PendingRelocations relocations) {
+            PendingRelocations relocations,
+            RequestIgnores ignores,
+            HiddenPlayers hidden) {
         InMemoryBackLocationStore backStore = new InMemoryBackLocationStore();
         InMemoryRequestRegistry requests = new InMemoryRequestRegistry(settings.singleRequestDisplace());
         PdcTeleportFlags flags = new PdcTeleportFlags(plugin);
@@ -369,7 +379,7 @@ public final class TeleportWiring {
                 kernel.scheduler(),
                 new RtpRadiusTier(kernel.permissions()));
         RequestTeleport requestTeleport = new RequestTeleport(
-                requests, flags, notifier, kernel.events(), settings, jailGate, combatGate, engine, clock);
+                requests, flags, notifier, kernel.events(), settings, jailGate, combatGate, ignores, engine, clock);
         PlayerHops playerHops = PlayerHops.off();
         if (crossServer.enabled()) {
             for (HopKind kind : List.of(HopKind.PLAYER_REQUEST, HopKind.PLAYER_STAFF)) {
@@ -429,6 +439,7 @@ public final class TeleportWiring {
             crossServer.bus().registry().register(teleportNetwork::onFrame);
         }
         return new TeleportServices.Builder()
+                .hidden(hidden)
                 .crossServerRequests(crossServerRequests)
                 .crossServerStaff(crossServerStaff)
                 .offlineTeleport(new OfflineTeleport(

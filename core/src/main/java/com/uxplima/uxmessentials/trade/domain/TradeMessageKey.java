@@ -61,6 +61,7 @@ public enum TradeMessageKey implements MessageKey {
     TRADE_ALREADY_TRADING("trade.already-trading"),
     TRADE_TARGET_BUSY("trade.target-busy"),
     TRADE_CANNOT_TRADE_SELF("trade.cannot-trade-self"),
+    TRADE_BLOCKED("trade.blocked"),
     TRADE_TOO_FAR("trade.too-far"),
     TRADE_ON_COOLDOWN("trade.on-cooldown"),
     TRADE_ITEM_BLACKLISTED("trade.item-blacklisted"),

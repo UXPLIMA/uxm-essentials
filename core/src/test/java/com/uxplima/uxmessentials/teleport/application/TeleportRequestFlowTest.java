@@ -11,6 +11,7 @@ import java.util.UUID;
 
 import com.uxplima.uxmessentials.shared.domain.PlayerRef;
 import com.uxplima.uxmessentials.shared.domain.Position;
+import com.uxplima.uxmessentials.teleport.application.port.CombatGate;
 import com.uxplima.uxmessentials.teleport.domain.Destination;
 import com.uxplima.uxmessentials.teleport.domain.RequestDirection;
 import com.uxplima.uxmessentials.teleport.domain.TeleportError;
@@ -52,8 +53,18 @@ class TeleportRequestFlowTest {
             settings,
             who -> jailed,
             who -> tagged);
-    private final RequestTeleport request =
-            new RequestTeleport(requests, flags, notifier.notifier(), events, settings, who -> jailed, engine, clock);
+    private boolean samIgnoresAlex;
+    private final RequestTeleport request = new RequestTeleport(
+            requests,
+            flags,
+            notifier.notifier(),
+            events,
+            settings,
+            who -> jailed,
+            CombatGate.NEVER,
+            (owner, other) -> samIgnoresAlex && owner.equals(SAM) && other.equals(ALEX),
+            engine,
+            clock);
     private final AcceptTeleport accept = new AcceptTeleport(requests, engine, notifier.notifier(), events, clock);
 
     private void alexAsksSam() {
@@ -181,6 +192,22 @@ class TeleportRequestFlowTest {
                 .contains(TeleportError.JAILED);
 
         assertThat(requests.all()).isEmpty();
+    }
+
+    @Test
+    void aTargetWhoIgnoresTheRequesterIsNotAskedAndTheRequesterIsTold() {
+        samIgnoresAlex = true;
+
+        assertThat(request.request(ALEX, SAM, RequestDirection.TO_TARGET).asError())
+                .contains(TeleportError.REQUESTER_BLOCKED);
+        assertThat(request.request(ALEX, SAM, RequestDirection.TO_REQUESTER).asError())
+                .contains(TeleportError.REQUESTER_BLOCKED);
+
+        assertThat(requests.all()).isEmpty();
+        assertThat(notifier.sent()).noneMatch(sent -> sent.viewer().equals(SAM));
+        assertThat(request.request(SAM, ALEX, RequestDirection.TO_TARGET).isOk())
+                .as("the ignore holds one way only")
+                .isTrue();
     }
 
     @Test
