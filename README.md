@@ -79,6 +79,12 @@ Portuguese, Russian, Ukrainian, Polish, Japanese, Korean and Chinese.
 Paper or Folia 26.2 or later, and Java 25. SQLite out of the box; MySQL, MariaDB and PostgreSQL with the
 `storage` block in `config.conf`. The files it writes are listed in [docs/user/reference.md](docs/user/reference.md).
 
+## Developer API
+
+Other plugins compile against `com.uxplima.uxmessentials:uxmessentials-bukkit-api` from `https://repo.uxplima.com/repository/maven-releases/`
+(`compileOnly`, the same version as the plugin) and start at `UxmEssentialsApi.whenReady`. Events, queries and
+actions are documented at [docs.uxplima.com](https://docs.uxplima.com/minecraft/plugins/uxmessentials/developer/overview/).
+
 ## Build
 
 ```sh
