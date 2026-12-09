@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.15.0](https://github.com/UXPLIMA/uxm-essentials/compare/v0.14.4...v0.15.0) (2026-12-09)
+
+
+### Features
+
+* **api:** publish an unban event ([#467](https://github.com/UXPLIMA/uxm-essentials/issues/467)) ([c4376c8](https://github.com/UXPLIMA/uxm-essentials/commit/c4376c8535a245c1f78012ae41ef37b1a1e14ee4)), closes [#462](https://github.com/UXPLIMA/uxm-essentials/issues/462)
+
+
+### Bug Fixes
+
+* **command:** answer an overlong name with its limit ([#450](https://github.com/UXPLIMA/uxm-essentials/issues/450)) ([998fd53](https://github.com/UXPLIMA/uxm-essentials/commit/998fd5383349fc0f9d7ce955f8669f8e38ffba57)), closes [#449](https://github.com/UXPLIMA/uxm-essentials/issues/449)
+* **command:** hold frozen and jailed players in place ([#444](https://github.com/UXPLIMA/uxm-essentials/issues/444)) ([840816f](https://github.com/UXPLIMA/uxm-essentials/commit/840816fb0ff8c2400c80162c665dc873c0c7272e)), closes [#443](https://github.com/UXPLIMA/uxm-essentials/issues/443)
+* **command:** keep requests from vanished and ignoring players ([#446](https://github.com/UXPLIMA/uxm-essentials/issues/446)) ([e65a81e](https://github.com/UXPLIMA/uxm-essentials/commit/e65a81e3f66b78440cdcd74f233e36428aefaa9c)), closes [#445](https://github.com/UXPLIMA/uxm-essentials/issues/445)
+* **command:** lift a sanction without reading the target's exemption ([#464](https://github.com/UXPLIMA/uxm-essentials/issues/464)) ([8be6f2e](https://github.com/UXPLIMA/uxm-essentials/commit/8be6f2e9d37932e221734f7bb9456454b1350d4a)), closes [#463](https://github.com/UXPLIMA/uxm-essentials/issues/463)
+* **menu:** show a barrier in an empty list menu ([#455](https://github.com/UXPLIMA/uxm-essentials/issues/455)) ([5c37930](https://github.com/UXPLIMA/uxm-essentials/commit/5c37930447682bea0550e27f25797eff586f0ea9)), closes [#454](https://github.com/UXPLIMA/uxm-essentials/issues/454)
+* **message:** answer eco take, self mail and repeated freezes ([#461](https://github.com/UXPLIMA/uxm-essentials/issues/461)) ([0d8938d](https://github.com/UXPLIMA/uxm-essentials/commit/0d8938d3e99a19dbf951fb3c585e3fb1e0f12ca6)), closes [#460](https://github.com/UXPLIMA/uxm-essentials/issues/460)
+* **message:** answer home invites and visits with the right line ([#459](https://github.com/UXPLIMA/uxm-essentials/issues/459)) ([b99242a](https://github.com/UXPLIMA/uxm-essentials/commit/b99242a53fbae3feaa926063fcd23ddeea8e2038)), closes [#458](https://github.com/UXPLIMA/uxm-essentials/issues/458)
+* **message:** read a missing sanction reason as no reason given ([#453](https://github.com/UXPLIMA/uxm-essentials/issues/453)) ([9c88e67](https://github.com/UXPLIMA/uxm-essentials/commit/9c88e67f170a88cf916b641a7986e32c90c33e49)), closes [#452](https://github.com/UXPLIMA/uxm-essentials/issues/452)
+* **message:** tell a teleport requester their request was denied ([#448](https://github.com/UXPLIMA/uxm-essentials/issues/448)) ([a610ee4](https://github.com/UXPLIMA/uxm-essentials/commit/a610ee46aab94ba9b940145a259216aca1529732)), closes [#447](https://github.com/UXPLIMA/uxm-essentials/issues/447)
+* **storage:** refuse a blank or overlong shared bank name ([#457](https://github.com/UXPLIMA/uxm-essentials/issues/457)) ([62f8bd8](https://github.com/UXPLIMA/uxm-essentials/commit/62f8bd86b96fbb29d1511796cc059c98ba9516e3)), closes [#456](https://github.com/UXPLIMA/uxm-essentials/issues/456)
+
 ## [0.14.4](https://github.com/UXPLIMA/uxm-essentials/compare/v0.14.3...v0.14.4)
 
 ### Fixed
