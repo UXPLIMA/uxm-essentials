@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.3](https://github.com/UXPLIMA/uxm-essentials/compare/v0.14.2...v0.14.3) (2026-12-09)
+
+
+### Bug Fixes
+
+* **integration:** keep map markers in step with the database ([#434](https://github.com/UXPLIMA/uxm-essentials/issues/434)) ([69412b4](https://github.com/UXPLIMA/uxm-essentials/commit/69412b4f41bebd3e135f818ab4ee2f5ddff723bd)), closes [#433](https://github.com/UXPLIMA/uxm-essentials/issues/433)
+
 ## [0.14.2](https://github.com/UXPLIMA/uxm-essentials/compare/v0.14.1...v0.14.2)
 
 ### Fixed
