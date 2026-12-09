@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.2](https://github.com/UXPLIMA/uxm-essentials/compare/v0.14.1...v0.14.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* **integration:** draw map markers once the worlds are up ([#429](https://github.com/UXPLIMA/uxm-essentials/issues/429)) ([912179c](https://github.com/UXPLIMA/uxm-essentials/commit/912179c98219a51e327225327461418dde8d6cd3)), closes [#428](https://github.com/UXPLIMA/uxm-essentials/issues/428)
+
 ## [0.14.1](https://github.com/UXPLIMA/uxm-essentials/compare/v0.14.0...v0.14.1)
 
 ### Fixed
