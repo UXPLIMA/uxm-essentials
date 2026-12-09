@@ -1,5 +1,42 @@
 # Changelog
 
+## [0.15.0](https://github.com/UXPLIMA/uxm-essentials/compare/v0.14.4...v0.15.0)
+
+### Added
+
+- The developer API is published again, from this release on: other plugins compile against
+  `com.uxplima.uxmessentials:uxmessentials-bukkit-api` from `https://repo.uxplima.com/repository/maven-releases/`.
+  The API modules are MIT; the plugin stays GPL-3.0.
+- `UxmPlayerUnbanEvent` fires when `/unban`, a staff rollback or the punishment menu lifts a ban.
+
+### Changed
+
+- An empty warp, kit, bank, ignore or mail list shows a barrier saying there is nothing there, instead of an empty
+  window. `/kit list` with no kits opens it too.
+- The staff broadcast of a ban, tempban, mute or kick carries the moderation tag instead of the error tag.
+- `/ignore` also keeps that player's `/tpa`, `/tpahere` and `/trade` requests away from you.
+
+### Fixed
+
+- A frozen player can no longer leave with `/spawn`, `/home`, `/warp`, `/tpa`, `/rtp` or an accepted request, and a
+  jailed player who dies respawns in their cell.
+- `/tpa`, `/tpahere` and `/trade` answer for a vanished player as if they were not online, as `/msg` and `/pay` do.
+  Before, the request reached them.
+- `/tpdeny` tells the requester on the same server that their request was denied.
+- A name over 64 characters for a warp, kit, jail, NPC or hologram is refused with the limit instead of "something
+  went wrong". A new kit's name may hold letters, digits, `_` and `-` only, so it cannot reach outside the kits
+  folder.
+- A punishment given without a reason reads "no reason given" instead of an empty `()` or a trailing colon.
+- A shared bank name must be 1 to 64 characters. Before, a longer name was saved on SQLite and failed on MySQL,
+  MariaDB and PostgreSQL.
+- `/home uninvite` of a player you never invited, `/home invite` of yourself and `/home visit` of a slot that does
+  not exist each say so, and the last names the owner.
+- `/eco take` of more than a player holds tells the admin that player's balance instead of "you cannot afford".
+- `/mail send` to yourself is refused, as `/msg` is.
+- `/freeze` of a frozen player and `/unfreeze` of a free one say so and change nothing.
+- `/unban`, `/unmute`, `/unjail` and `/unwarn` of a player who is not on the server no longer say the player was
+  treated as exempt; the sanction was lifted either way.
+
 ## [0.14.4](https://github.com/UXPLIMA/uxm-essentials/compare/v0.14.3...v0.14.4)
 
 ### Fixed
