@@ -3,6 +3,8 @@ package com.uxplima.uxmessentials.holograms.domain;
 import java.util.Locale;
 import java.util.Objects;
 
+import com.uxplima.uxmessentials.shared.domain.InvalidNameException;
+
 /**
  * A hologram's name, normalised to its canonical lowercase form so uniqueness and lookup are
  * case-insensitive, {@code /hologram create Spawn} and {@code /hologram delete spawn} address the same
@@ -28,10 +30,10 @@ public record HologramName(String value) {
         Objects.requireNonNull(raw, "raw");
         String normalised = raw.strip().toLowerCase(Locale.ROOT);
         if (normalised.isEmpty()) {
-            throw new IllegalArgumentException("hologram name must not be blank");
+            throw new InvalidNameException("hologram name must not be blank", MAX_LENGTH);
         }
         if (normalised.length() > MAX_LENGTH) {
-            throw new IllegalArgumentException("hologram name must be at most " + MAX_LENGTH + " characters");
+            throw new InvalidNameException("hologram name must be at most " + MAX_LENGTH + " characters", MAX_LENGTH);
         }
         return new HologramName(normalised);
     }

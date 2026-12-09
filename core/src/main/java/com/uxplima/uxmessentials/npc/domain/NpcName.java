@@ -3,6 +3,8 @@ package com.uxplima.uxmessentials.npc.domain;
 import java.util.Locale;
 import java.util.Objects;
 
+import com.uxplima.uxmessentials.shared.domain.InvalidNameException;
+
 /**
  * An NPC's name, normalised to its canonical lowercase form so uniqueness and lookup are case-insensitive
  * {@code /npc create Guide} and {@code /npc delete guide} address the same NPC.
@@ -28,10 +30,10 @@ public record NpcName(String value) {
         Objects.requireNonNull(raw, "raw");
         String normalised = raw.strip().toLowerCase(Locale.ROOT);
         if (normalised.isEmpty()) {
-            throw new IllegalArgumentException("npc name must not be blank");
+            throw new InvalidNameException("npc name must not be blank", MAX_LENGTH);
         }
         if (normalised.length() > MAX_LENGTH) {
-            throw new IllegalArgumentException("npc name must be at most " + MAX_LENGTH + " characters");
+            throw new InvalidNameException("npc name must be at most " + MAX_LENGTH + " characters", MAX_LENGTH);
         }
         return new NpcName(normalised);
     }

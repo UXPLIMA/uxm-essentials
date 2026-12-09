@@ -29,6 +29,8 @@ public enum SharedMessageKey implements MessageKey {
     COMMAND_INVALID_POSITION("command.invalid-position"),
     COMMAND_USAGE("command.usage"),
     COMMAND_ERROR("command.error"),
+    // a typed name was blank or longer than its column; {max} is the limit
+    COMMAND_NAME_INVALID("command.name-invalid"),
 
     // shared cooldown / warmup feedback rendered from the Cooldowns / Warmups ports
     COOLDOWN_ACTIVE("cooldown.active"),
