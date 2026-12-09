@@ -93,6 +93,7 @@ public enum EconomyMessageKey implements MessageKey {
     // eco admin
     ECO_ADMIN_GIVEN("eco.admin.given"),
     ECO_ADMIN_TAKEN("eco.admin.taken"),
+    ECO_ADMIN_TAKE_SHORT("eco.admin.take-short"),
     ECO_ADMIN_SET("eco.admin.set"),
     ECO_ADMIN_RESET("eco.admin.reset"),
     ECO_ADMIN_GIVEALL("eco.admin.giveall"),

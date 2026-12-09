@@ -74,6 +74,10 @@ public final class SendMail {
         Objects.requireNonNull(sender, "sender");
         Objects.requireNonNull(recipient, "recipient");
         Objects.requireNonNull(body, "body");
+        if (sender.uuid().equals(recipient.uuid())) {
+            notifier.send(sender, MessagingError.MAIL_SELF.messageKey());
+            return Result.err(MessagingError.MAIL_SELF);
+        }
         Optional<MessagingError> muted = MuteRefusal.of(mute.check(sender));
         if (muted.isPresent()) {
             notifier.send(sender, muted.get().messageKey());

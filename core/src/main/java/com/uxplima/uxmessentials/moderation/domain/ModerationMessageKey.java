@@ -167,6 +167,8 @@ public enum ModerationMessageKey implements MessageKey {
     UNFREEZE_APPLIED("moderation.unfreeze.applied"),
     UNFREEZE_NOTIFY_TARGET("moderation.unfreeze.notify-target"),
     FREEZE_BLOCKED("moderation.freeze.blocked"),
+    FREEZE_ALREADY("moderation.freeze.already"),
+    UNFREEZE_NOT_FROZEN("moderation.unfreeze.not-frozen"),
 
     // /commandspy. Staff toggle to watch the commands other players run
     COMMANDSPY_ON("moderation.commandspy.on"),
