@@ -84,6 +84,7 @@ Paper or Folia 26.2 or later, and Java 25. SQLite out of the box; MySQL, MariaDB
 Other plugins compile against `com.uxplima.uxmessentials:uxmessentials-bukkit-api` from `https://repo.uxplima.com/repository/maven-releases/`
 (`compileOnly`, the same version as the plugin) and start at `UxmEssentialsApi.whenReady`. Events, queries and
 actions are documented at [docs.uxplima.com](https://docs.uxplima.com/minecraft/plugins/uxmessentials/developer/overview/).
+The API modules (`api/`, `bukkit-api/`) are MIT; the plugin is GPL-3.0.
 
 ## Build
 
