@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 import com.uxplima.uxmessentials.moderation.application.port.ModerationRepository;
 import com.uxplima.uxmessentials.moderation.domain.ModerationMessageKey;
@@ -42,13 +43,13 @@ public final class ReviewWarns {
                 actor,
                 ModerationMessageKey.WARNS_HEADER,
                 Map.of("player", target.name(), "count", Integer.toString(warns.size())));
-        warns.forEach(warn -> notifier.send(actor, ModerationMessageKey.WARNS_ENTRY, entry(warn)));
+        warns.forEach(warn -> notifier.send(actor, ModerationMessageKey.WARNS_ENTRY, entry(actor, warn)));
     }
 
-    private static Map<String, String> entry(Warn warn) {
+    private Map<String, String> entry(PlayerRef viewer, Warn warn) {
         return Map.of(
                 "issuer", warn.issuer().name(),
-                "reason", warn.reason().orElse(""),
+                "reason", SanctionReasons.shown(notifier::render, viewer, warn.reason(), Optional.empty()),
                 "when", warn.issuedAt().toString());
     }
 }

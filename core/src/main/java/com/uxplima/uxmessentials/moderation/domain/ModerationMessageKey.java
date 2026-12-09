@@ -261,6 +261,8 @@ public enum ModerationMessageKey implements MessageKey {
     MOD_GUI_DETAIL_REVOKE_CONFIRM("moderation.gui.detail.revoke-confirm"),
     MOD_GUI_VALUE_PERMANENT("moderation.gui.value.permanent"),
     MOD_GUI_VALUE_NONE("moderation.gui.value.none"),
+    // what a sanction without a reason reads as, wherever its reason is shown
+    MOD_REASON_NONE("moderation.reason-none"),
     MOD_GUI_HISTORY_TITLE("moderation.gui.history.title"),
     MOD_GUI_HISTORY_PREV("moderation.gui.history.prev"),
     MOD_GUI_HISTORY_NEXT("moderation.gui.history.next"),

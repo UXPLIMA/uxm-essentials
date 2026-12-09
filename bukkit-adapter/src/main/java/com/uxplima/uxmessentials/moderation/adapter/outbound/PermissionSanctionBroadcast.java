@@ -87,17 +87,23 @@ public final class PermissionSanctionBroadcast implements SanctionBroadcast {
 
     /**
      * {@code placeholders} as {@code reader} reads them: {@link SanctionBroadcast#PERMANENT} written as their word for
-     * it, and a reason the server drew from a catalog line drawn in their language.
+     * it, a reason the server drew from a catalog line drawn in their language, and no reason as their line for that.
      */
     private Map<String, String> readBy(
             PlayerRef reader, Map<String, String> placeholders, Optional<DrawnReason> drawn) {
-        if (!placeholders.containsValue(PERMANENT) && drawn.isEmpty()) {
+        boolean noReason = drawn.isEmpty()
+                && placeholders.containsKey("reason")
+                && placeholders.getOrDefault("reason", "").isBlank();
+        if (!placeholders.containsValue(PERMANENT) && drawn.isEmpty() && !noReason) {
             return placeholders;
         }
         Map<String, String> read = new HashMap<>(placeholders);
         if (placeholders.containsValue(PERMANENT)) {
             String word = messages.fragment(reader, ModerationMessageKey.MOD_GUI_VALUE_PERMANENT, Map.of());
             read.replaceAll((name, value) -> PERMANENT.equals(value) ? word : value);
+        }
+        if (noReason) {
+            read.put("reason", SanctionReasons.none(messages, reader));
         }
         drawn.ifPresent(reason ->
                 read.put("reason", SanctionReasons.shown(messages, reader, Optional.empty(), Optional.of(reason))));
