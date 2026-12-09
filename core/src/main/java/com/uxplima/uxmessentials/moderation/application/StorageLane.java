@@ -129,6 +129,25 @@ public final class StorageLane {
     }
 
     /**
+     * Run {@code work} by {@code actor} that lifts a sanction from {@code target} (an unban, an unmute) on the async
+     * lane, after any earlier work about the same target. Unlike {@link #run(PlayerRef, PlayerRef, Runnable)} it does
+     * not read whether the target is exempt: a lift punishes nobody, and a target who is away, as a banned one almost
+     * always is, would otherwise be reported as unreadable. Call it on the server thread.
+     */
+    public void lift(PlayerRef actor, PlayerRef target, Runnable work) {
+        Objects.requireNonNull(actor, "actor");
+        Objects.requireNonNull(target, "target");
+        Objects.requireNonNull(work, "work");
+        PermissionSnapshot answers = LanePermissions.capture(permissions, actor).build();
+        after(
+                target.uuid(),
+                actor,
+                CompletableFuture.completedFuture(null),
+                () -> guarded(actor, answers, work),
+                dropped -> {});
+    }
+
+    /**
      * Run the server's own bookkeeping about {@code player} (their join and quit) on the async lane, in order with
      * every other piece of work about them. Nobody asked for it, so a failure is only logged, and it reads no
      * permissions.

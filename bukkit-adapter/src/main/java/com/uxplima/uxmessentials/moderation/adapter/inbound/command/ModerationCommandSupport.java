@@ -148,6 +148,14 @@ abstract class ModerationCommandSupport {
         services.lane().run(actor, target, work);
     }
 
+    /**
+     * {@link #offTick(PlayerRef, PlayerRef, Runnable)} for work that lifts a sanction from {@code target}: in the same
+     * order, without reading whether the target is exempt, since a lift punishes nobody.
+     */
+    final void offTickLift(PlayerRef actor, PlayerRef target, Runnable work) {
+        services.lane().lift(actor, target, work);
+    }
+
     /** The live player behind {@code target}, if connected: for a command that must act on a session. */
     static @Nullable Player onlinePlayer(CommandContext<CommandSourceStack> ctx, PlayerRef target) {
         return Sender.audience(ctx.getSource()).getServer().getPlayer(target.uuid());
