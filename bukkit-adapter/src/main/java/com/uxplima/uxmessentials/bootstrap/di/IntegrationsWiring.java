@@ -80,22 +80,32 @@ final class IntegrationsWiring {
      * Apply server links, start the update checker, and wire the map-marker integration from {@code config},
      * returning the disable hooks (recurring-check stop + marker clear) the caller runs on disable.
      */
-    static Wired wire(JavaPlugin plugin, ConfigStore config, KernelPorts kernel, Persistence persistence) {
+    static Wired wire(
+            JavaPlugin plugin, ConfigStore config, KernelPorts kernel, Persistence persistence, WorldPhase worlds) {
         Objects.requireNonNull(plugin, "plugin");
         Objects.requireNonNull(config, "config");
         Objects.requireNonNull(kernel, "kernel");
         Objects.requireNonNull(persistence, "persistence");
+        Objects.requireNonNull(worlds, "worlds");
 
-        MapMarkersWiring.Stopped markers = wireMapMarkers(plugin, config, kernel, persistence);
-        return wireUpdateChecker(plugin, config, kernel).withMapMarkers(markers.stop());
+        MapMarkersWiring.Markers markers = wireMapMarkers(plugin, config, kernel, persistence, worlds);
+        return wireUpdateChecker(plugin, config, kernel).withMapMarkers(markers);
     }
 
-    private static MapMarkersWiring.Stopped wireMapMarkers(
-            JavaPlugin plugin, ConfigStore config, KernelPorts kernel, Persistence persistence) {
+    private static MapMarkersWiring.Markers wireMapMarkers(
+            JavaPlugin plugin, ConfigStore config, KernelPorts kernel, Persistence persistence, WorldPhase worlds) {
         // The bootstrap knows the concrete event publisher (it wired it), so the marker service can subscribe
         // to the in-process bus for live warp/home updates. KernelPorts only carries the narrow publish port.
         InProcessDomainEventPublisher events = (InProcessDomainEventPublisher) kernel.events();
-        return MapMarkersWiring.wire(plugin.getServer(), config, persistence, kernel.scheduler(), events, kernel.log());
+        // A marker is drawn only into a loaded world, and this STARTUP plugin enables before there is one.
+        return MapMarkersWiring.wire(
+                plugin.getServer(),
+                config,
+                persistence,
+                kernel.scheduler(),
+                events,
+                draw -> worlds.run("map markers", draw),
+                kernel.log());
     }
 
     /**
@@ -162,7 +172,7 @@ final class IntegrationsWiring {
         Runnable stop = settings.notifyOpsOnJoin()
                 ? startWithJoinNotice(plugin, scheduler, checker, settings, kernel.messages())
                 : startConsoleOnly(scheduler, checker, kernel.log(), settings);
-        return new Wired(stop);
+        return new Wired(stop, () -> {});
     }
 
     // notify-ops-on-join = true: the library notifier owns the console announce and registers its own
@@ -220,24 +230,29 @@ final class IntegrationsWiring {
      * recurring loop / notifier teardown, the map-marker layer clear) on disable.
      *
      * @param stop the disable hook running every integration's teardown
+     * @param redrawMarkers draws the warp and spawn markers again, for a reload
      */
-    record Wired(Runnable stop) {
+    record Wired(Runnable stop, Runnable redrawMarkers) {
         Wired {
             Objects.requireNonNull(stop, "stop");
+            Objects.requireNonNull(redrawMarkers, "redrawMarkers");
         }
 
         static Wired inert() {
-            return new Wired(() -> {});
+            return new Wired(() -> {}, () -> {});
         }
 
-        /** Fold the map-marker disable hook into this wiring's aggregate stop, run after the checker stop. */
-        Wired withMapMarkers(Runnable markerStop) {
-            Objects.requireNonNull(markerStop, "markerStop");
+        /**
+         * Fold the map-marker disable hook into this wiring's aggregate stop, run after the checker stop, and keep
+         * the hook that draws the markers again for a reload.
+         */
+        Wired withMapMarkers(MapMarkersWiring.Markers markers) {
+            Objects.requireNonNull(markers, "markers");
             Runnable both = () -> {
                 stop.run();
-                markerStop.run();
+                markers.stop().run();
             };
-            return new Wired(both);
+            return new Wired(both, markers.redraw());
         }
     }
 }

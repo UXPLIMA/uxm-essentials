@@ -347,7 +347,7 @@ public final class WarpsWiring {
                 new DelWarp(repository, notifier, kernel.events(), kernel.gate()),
                 new ListWarps(repository, kernel.permissions(), notifier),
                 new WarpInfo(repository, notifier),
-                new MoveWarp(repository, notifier, worldBlacklist, recordedServer),
+                new MoveWarp(repository, notifier, kernel.events(), worldBlacklist, recordedServer),
                 browseMenu,
                 kernel.playerLookup(),
                 repository,

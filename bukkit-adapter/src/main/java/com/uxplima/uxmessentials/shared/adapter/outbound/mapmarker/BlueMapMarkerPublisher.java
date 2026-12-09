@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 import org.bukkit.Server;
 import org.bukkit.World;
@@ -30,7 +31,9 @@ import org.jspecify.annotations.Nullable;
  * <p>BlueMap's API only exists once BlueMap itself has enabled, and it disappears again across a BlueMap
  * reload, so {@code BlueMapAPI.getInstance()} answering empty is a normal state and not a failure: the
  * publisher treats it as "not ready", drops that render, and tries again on the next publish. Nothing is
- * cached across an empty answer except the resolved reflective handles.
+ * cached across an empty answer except the resolved reflective handles. {@link #whenReady} hooks
+ * {@code BlueMapAPI.onEnable}, so every warp and spawn is drawn again once BlueMap is up, the first time after the
+ * server starts and again after each BlueMap reload, which builds its maps anew without our marker sets.
  *
  * <p><b>Icons.</b> BlueMap addresses marker icons by asset URL, while {@code map-markers.*-icon} holds the
  * short icon keys Dynmap and squaremap use ({@code portal}, {@code house}). Those keys mean nothing to
@@ -64,6 +67,7 @@ final class BlueMapMarkerPublisher implements MapMarkerPublisher {
     private @Nullable Method getMarkerSets;
     private @Nullable Method getMarkers;
     private boolean unavailableLogged;
+    private @Nullable Consumer<Object> enableListener;
 
     BlueMapMarkerPublisher(Server server, MapMarkerSettings settings, Logger log) {
         this.server = Objects.requireNonNull(server, "server");
@@ -104,7 +108,34 @@ final class BlueMapMarkerPublisher implements MapMarkerPublisher {
     }
 
     @Override
+    public void whenReady(Runnable redraw) {
+        Objects.requireNonNull(redraw, "redraw");
+        Consumer<Object> listener = enabled -> {
+            // The maps of a BlueMap that came up again are new objects without our sets: build them anew.
+            setsByWorld.clear();
+            redraw.run();
+        };
+        try {
+            Class.forName(API_CLASS).getMethod("onEnable", Consumer.class).invoke(null, listener);
+            enableListener = listener;
+        } catch (Throwable failure) {
+            degrade("subscribe", failure);
+        }
+    }
+
+    @Override
     public void clear() {
+        Consumer<Object> listener = enableListener;
+        if (listener != null) {
+            enableListener = null;
+            try {
+                Class.forName(API_CLASS)
+                        .getMethod("unregisterListener", Consumer.class)
+                        .invoke(null, listener);
+            } catch (Throwable failure) {
+                degrade("unsubscribe", failure);
+            }
+        }
         try {
             for (Map.Entry<String, Object> entry : setsByWorld.entrySet()) {
                 markersOf(entry.getValue()).clear();

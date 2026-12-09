@@ -12,4 +12,4 @@ import com.uxplima.uxmessentials.shared.domain.DomainEvent;
  * <p>Names are past tense. A domain event records something that already happened
  * ({@code WarpCreated}, {@code WarpDeleted}), never an imperative command.
  */
-public sealed interface WarpEvent extends DomainEvent permits WarpCreated, WarpDeleted {}
+public sealed interface WarpEvent extends DomainEvent permits WarpCreated, WarpDeleted, WarpMoved {}

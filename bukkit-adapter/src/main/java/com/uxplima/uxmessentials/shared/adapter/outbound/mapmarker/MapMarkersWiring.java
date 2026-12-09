@@ -30,9 +30,13 @@ import org.jspecify.annotations.NullMarked;
  * read, so the integration holds no runtime state.
  *
  * <p>When a map plugin is present the wiring builds the {@link MapMarkerService} over read-side warp/spawn
- * sources, subscribes it to the in-process domain-event bus so a {@code /setwarp}//{@code /delwarp} (and an
- * opt-in {@code /sethome}//{@code /delhome}) updates exactly that marker, and refreshes the whole layer off
- * the tick on enable. On disable it unsubscribes and clears the layer so a reload re-renders cleanly.
+ * sources, subscribes it to the in-process domain-event bus so a warp create, move or delete (and an opt-in
+ * {@code /sethome}//{@code /delhome}) updates exactly that marker, and draws the whole layer off the tick.
+ *
+ * <p>The plugin enables at {@code load: STARTUP}, before any world exists, and a marker is drawn only into a
+ * loaded world: a refresh during enable finds no world for any warp and draws nothing. So the first refresh is
+ * handed to {@code whenWorldsUp}, which runs it once the worlds are up, and {@link Markers#redraw()} draws the
+ * layer again on a reload. On disable it unsubscribes and clears the layer.
  */
 @NullMarked
 public final class MapMarkersWiring {
@@ -40,36 +44,39 @@ public final class MapMarkersWiring {
     private MapMarkersWiring() {}
 
     /**
-     * Build and start the integration, returning the disable hook (unsubscribe + clear) or an inert hook when
-     * nothing was wired.
+     * Build and start the integration, returning its redraw and disable hooks, or inert hooks when nothing was
+     * wired. {@code whenWorldsUp} runs the first refresh once the server has its worlds.
      */
-    public static Stopped wire(
+    public static Markers wire(
             Server server,
             ConfigStore config,
             Persistence persistence,
             Scheduler scheduler,
             InProcessDomainEventPublisher events,
+            Consumer<Runnable> whenWorldsUp,
             Logger log) {
         Objects.requireNonNull(server, "server");
         Objects.requireNonNull(config, "config");
         Objects.requireNonNull(persistence, "persistence");
         Objects.requireNonNull(scheduler, "scheduler");
         Objects.requireNonNull(events, "events");
+        Objects.requireNonNull(whenWorldsUp, "whenWorldsUp");
         Objects.requireNonNull(log, "log");
 
         MapMarkerSettings settings = MapMarkerSettings.from(config);
         if (!settings.enabled() || !MapMarkerPublishers.anyPresent(server)) {
-            return Stopped.inert();
+            return Markers.inert();
         }
         LocalServer local = NetworkConfig.from(config).localServer();
-        return start(server, persistence, scheduler, events, log, settings, local);
+        return start(server, persistence, scheduler, events, whenWorldsUp, log, settings, local);
     }
 
-    private static Stopped start(
+    private static Markers start(
             Server server,
             Persistence persistence,
             Scheduler scheduler,
             InProcessDomainEventPublisher events,
+            Consumer<Runnable> whenWorldsUp,
             Logger log,
             MapMarkerSettings settings,
             LocalServer local) {
@@ -78,9 +85,11 @@ public final class MapMarkersWiring {
                 new MapMarkerService(publisher, settings, sources(server, persistence, settings, local));
         Consumer<DomainEvent> subscriber = event -> scheduler.async(() -> service.onEvent(event));
         events.subscribe(subscriber);
-        scheduler.async(service::refreshAll);
+        Runnable redraw = () -> scheduler.async(service::refreshAll);
+        whenWorldsUp.accept(redraw);
+        publisher.whenReady(redraw);
         log.info("event=map_markers_wired layer={}", settings.layerName());
-        return new Stopped(() -> {
+        return new Markers(redraw, () -> {
             events.unsubscribe(subscriber);
             publisher.clear();
         });
@@ -96,14 +105,20 @@ public final class MapMarkersWiring {
                 new SpawnMarkerSource(server, SpawnDirectories.jooq(persistence), settings, local));
     }
 
-    /** The integration's disable hook: unsubscribe from the bus and clear the rendered layer. */
-    public record Stopped(Runnable stop) {
-        public Stopped {
+    /**
+     * The integration's hooks.
+     *
+     * @param redraw draws every warp and spawn marker again, off the tick
+     * @param stop unsubscribes from the bus and clears the rendered layer
+     */
+    public record Markers(Runnable redraw, Runnable stop) {
+        public Markers {
+            Objects.requireNonNull(redraw, "redraw");
             Objects.requireNonNull(stop, "stop");
         }
 
-        static Stopped inert() {
-            return new Stopped(() -> {});
+        static Markers inert() {
+            return new Markers(() -> {}, () -> {});
         }
     }
 }
