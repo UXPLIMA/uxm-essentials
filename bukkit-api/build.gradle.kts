@@ -9,8 +9,8 @@ dependencies {
 }
 
 uxplima {
-    // The repository's licence; written into the published POM.
-    license = "GPL-3.0-only"
+    // MIT, unlike the GPL plugin: a plugin of any licence may compile against the API. See LICENSE in this folder.
+    license = "MIT"
 }
 
 // Published for plugins that build on uxmEssentials, under the coordinates the API has always had.
