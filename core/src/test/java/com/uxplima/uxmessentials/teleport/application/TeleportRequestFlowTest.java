@@ -117,6 +117,18 @@ class TeleportRequestFlowTest {
     }
 
     @Test
+    void aDeniedRequestTellsTheRequesterOnThisServerOnce() {
+        alexAsksSam();
+
+        accept.deny(SAM);
+
+        assertThat(notifier.sent())
+                .containsOnlyOnce(
+                        new RecordingNotifier.Sent(ALEX, "teleport.tpa.denied-remote", Map.of("player", "Sam")))
+                .containsOnlyOnce(new RecordingNotifier.Sent(SAM, "teleport.tpa.denied", Map.of("player", "Alex")));
+    }
+
+    @Test
     void theSweepExpiresARequestAtItsTtlAndTellsBothPlayersOnce() {
         alexAsksSam();
 
