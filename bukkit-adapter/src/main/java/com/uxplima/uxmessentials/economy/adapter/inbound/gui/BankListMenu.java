@@ -91,6 +91,9 @@ public final class BankListMenu {
         Objects.requireNonNull(dataFolder, "dataFolder");
         Objects.requireNonNull(log, "log");
         bindings.list("economy:banks", ctx -> subject(ctx).banks());
+        // The empty state: one tile in the middle saying there is nothing here, gone as soon as there is.
+        bindings.condition(
+                "economy:banks-empty", (ctx, args) -> subject(ctx).banks().isEmpty());
         MenuText.text(bindings, "bank_name", ctx -> entry(ctx).name());
         MenuText.text(bindings, "bank_id", ctx -> entry(ctx).id());
         MenuText.text(bindings, "bank_balance", ctx -> balanceText(entry(ctx)));

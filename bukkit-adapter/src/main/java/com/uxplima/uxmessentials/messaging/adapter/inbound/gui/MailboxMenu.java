@@ -81,6 +81,8 @@ public final class MailboxMenu {
         Objects.requireNonNull(dataFolder, "dataFolder");
         Objects.requireNonNull(log, "log");
         bindings.list("messaging:mail", this::items);
+        // The empty state: one tile in the middle saying there is nothing here, gone as soon as there is.
+        bindings.condition("messaging:mail-empty", (ctx, args) -> items(ctx).isEmpty());
         MenuText.text(bindings, "mail_icon", this::icon);
         MenuText.text(bindings, "mail_sender", ctx -> mailOf(ctx).sender().name());
         MenuText.text(bindings, "mail_time", ctx -> TIME.format(mailOf(ctx).sentAt()));

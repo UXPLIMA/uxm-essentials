@@ -274,6 +274,8 @@ public enum EconomyMessageKey implements MessageKey {
     BANK_LIST_GUI_TITLE("bank.list-gui-title"),
     BANK_LIST_GUI_PREV("bank.list-gui-prev"),
     BANK_LIST_GUI_NEXT("bank.list-gui-next"),
+    BANK_LIST_GUI_EMPTY_NAME("bank.list-gui-empty-name"),
+    BANK_LIST_GUI_EMPTY_LORE("bank.list-gui-empty-lore"),
     BANK_LIST_GUI_CREATE("bank.list-gui-create"),
     BANK_LIST_GUI_CREATE_LORE("bank.list-gui-create-lore"),
     BANK_LIST_GUI_ICON_NAME("bank.list-gui-icon-name"),
