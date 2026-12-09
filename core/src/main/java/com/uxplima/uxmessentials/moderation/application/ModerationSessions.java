@@ -49,6 +49,15 @@ public final class ModerationSessions {
         });
     }
 
+    /**
+     * {@code player} respawned after dying: a still-active jail takes them back to the cell, since the respawn point is
+     * outside it. Read and moved on the lane, as on join.
+     */
+    public void respawned(PlayerRef player) {
+        Objects.requireNonNull(player, "player");
+        lane.background(player, () -> countdown.onJoin(player));
+    }
+
     /** {@code player} left from {@code address}: burn the visit off an online-only sentence and record the time. */
     public void left(PlayerRef player, Optional<String> address) {
         Objects.requireNonNull(player, "player");

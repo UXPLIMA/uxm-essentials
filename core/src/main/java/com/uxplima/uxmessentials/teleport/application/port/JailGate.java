@@ -19,4 +19,12 @@ public interface JailGate {
 
     /** True when {@code who} is currently jailed and may not self-teleport. */
     boolean isJailed(PlayerRef who);
+
+    /**
+     * True when staff froze {@code who}: they stay on their block, so their own teleports are refused like a jailed
+     * player's. A staff teleport does not ask this gate.
+     */
+    default boolean isFrozen(PlayerRef who) {
+        return false;
+    }
 }

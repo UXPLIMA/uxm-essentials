@@ -347,7 +347,7 @@ public final class ModerationWiring {
                 jailNetwork.alerts().failedOnPeer(frameId, target, targetName, jail);
             }
         }));
-        RepositoryJailGate jailGate = new RepositoryJailGate(repository, clock);
+        RepositoryJailGate jailGate = new RepositoryJailGate(repository, clock, sanctions::isFrozen);
         gates.bindMute(mutePolicy);
         gates.bindJail(jailGate);
         // The management GUI's three views (active-punishments list → per-punishment detail/revoke → player history)

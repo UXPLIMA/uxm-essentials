@@ -147,6 +147,9 @@ public final class RequestTeleport {
         if (jail.isJailed(requester)) {
             return reject(requester, TeleportError.JAILED);
         }
+        if (jail.isFrozen(requester)) {
+            return reject(requester, TeleportError.FROZEN);
+        }
         if (combat.isTagged(requester)) {
             // Without this, a player blocked from /home simply asks a friend for a /tpa and is pulled out
             // of the fight anyway, which would leave the whole gate decorative.

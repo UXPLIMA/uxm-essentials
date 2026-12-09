@@ -119,6 +119,9 @@ public enum TeleportMessageKey implements MessageKey {
     // a jailed player may not self-teleport. The moderation context's JailGate denies it here
     JAILED("teleport.jailed"),
 
+    // a frozen player may not self-teleport either; the same gate denies it here
+    FROZEN("teleport.frozen"),
+
     // an installed combat plugin has the mover tagged; CombatGate denies the self-teleport here
     COMBAT_TAGGED("teleport.combat-tagged"),
 
