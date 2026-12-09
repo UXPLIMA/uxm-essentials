@@ -9,13 +9,14 @@ import com.uxplima.uxmessentials.shared.domain.DomainEvent;
 import com.uxplima.uxmessentials.shared.domain.Position;
 import com.uxplima.uxmessentials.warps.domain.event.WarpCreated;
 import com.uxplima.uxmessentials.warps.domain.event.WarpDeleted;
+import com.uxplima.uxmessentials.warps.domain.event.WarpMoved;
 
 /**
  * The map-markers integration's pure dispatch logic: it keeps a map plugin's marker layer in step with the
  * server's warps, spawns, and (opt-in) homes. {@link #refreshAll()} re-reads every enabled source and
  * re-publishes its markers, the on-enable and on-reload path, while {@link #onEvent(DomainEvent)} reacts to
- * a single warp/home create or delete so an individual marker is added or removed without re-rendering the
- * whole layer.
+ * a single warp/home create, move or delete so an individual marker is added, moved or removed without
+ * re-rendering the whole layer.
  *
  * <p>Every render decision folds {@link MapMarkerSettings#renders(MapMarkerKind)} first: a disabled master
  * switch or a kind whose toggle is off publishes nothing and reads no source, so the private-home source is
@@ -44,11 +45,12 @@ public final class MapMarkerService {
         }
     }
 
-    /** React to a single warp/home create or delete, adding or removing exactly that marker. */
+    /** React to a single warp/home create, move or delete, adding, moving or removing exactly that marker. */
     public void onEvent(DomainEvent event) {
         Objects.requireNonNull(event, "event");
         switch (event) {
-            case WarpCreated created -> publishWarp(created);
+            case WarpCreated created -> publishWarp(created.name().value(), created.location());
+            case WarpMoved moved -> publishWarp(moved.name().value(), moved.location());
             case WarpDeleted deleted ->
                 remove(MapMarkerKind.WARP, deleted.name().value());
             case HomeCreated created -> publishHome(created);
@@ -62,12 +64,11 @@ public final class MapMarkerService {
         }
     }
 
-    private void publishWarp(WarpCreated created) {
+    private void publishWarp(String name, Position at) {
         if (!settings.renders(MapMarkerKind.WARP)) {
             return;
         }
-        String name = created.name().value();
-        publisher.publish(marker(MapMarkerKind.WARP, name, created.location()));
+        publisher.publish(marker(MapMarkerKind.WARP, name, at));
     }
 
     private void publishHome(HomeCreated created) {

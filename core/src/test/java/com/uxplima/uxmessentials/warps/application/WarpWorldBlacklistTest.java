@@ -33,7 +33,8 @@ class WarpWorldBlacklistTest {
 
     private final WarpFakes.Warps warps = new WarpFakes.Warps();
     private final RecordingNotifier notifier = new RecordingNotifier();
-    private final MoveWarp move = new MoveWarp(warps, notifier.notifier(), NO_ARENA, Optional.empty());
+    private final MoveWarp move =
+            new MoveWarp(warps, notifier.notifier(), new RecordingEvents(), NO_ARENA, Optional.empty());
     private final SetWarp create =
             new SetWarp(warps, notifier.notifier(), new RecordingEvents(), CLOCK, NO_ARENA, Optional.empty());
 

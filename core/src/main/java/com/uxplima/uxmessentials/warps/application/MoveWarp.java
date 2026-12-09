@@ -5,6 +5,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 import com.uxplima.uxmessentials.shared.application.message.Notifier;
+import com.uxplima.uxmessentials.shared.application.port.DomainEventPublisher;
 import com.uxplima.uxmessentials.shared.domain.PlayerRef;
 import com.uxplima.uxmessentials.shared.domain.Position;
 import com.uxplima.uxmessentials.shared.domain.Result;
@@ -15,6 +16,7 @@ import com.uxplima.uxmessentials.warps.domain.Warp;
 import com.uxplima.uxmessentials.warps.domain.WarpError;
 import com.uxplima.uxmessentials.warps.domain.WarpName;
 import com.uxplima.uxmessentials.warps.domain.WarpsMessageKey;
+import com.uxplima.uxmessentials.warps.domain.event.WarpMoved;
 
 /**
  * {@code /warp move <name>}: re-anchor an existing warp to the staff member's current position, or to a given one,
@@ -29,6 +31,7 @@ public final class MoveWarp {
 
     private final WarpRepository repository;
     private final Notifier notifier;
+    private final DomainEventPublisher events;
     private final WorldBlacklist worldBlacklist;
     private final Optional<String> recordedServer;
 
@@ -40,10 +43,12 @@ public final class MoveWarp {
     public MoveWarp(
             WarpRepository repository,
             Notifier notifier,
+            DomainEventPublisher events,
             WorldBlacklist worldBlacklist,
             Optional<String> recordedServer) {
         this.repository = Objects.requireNonNull(repository, "repository");
         this.notifier = Objects.requireNonNull(notifier, "notifier");
+        this.events = Objects.requireNonNull(events, "events");
         this.worldBlacklist = Objects.requireNonNull(worldBlacklist, "worldBlacklist");
         this.recordedServer = Objects.requireNonNull(recordedServer, "recordedServer");
     }
@@ -66,6 +71,7 @@ public final class MoveWarp {
             return Result.err(WarpError.WORLD_BLACKLISTED);
         }
         repository.save(existing.get().movedTo(at, recordedServer));
+        events.publish(new WarpMoved(name, actor, at));
         notifier.send(actor, WarpsMessageKey.WARP_MOVED, Map.of("warp", name.value()));
         return Result.ok();
     }

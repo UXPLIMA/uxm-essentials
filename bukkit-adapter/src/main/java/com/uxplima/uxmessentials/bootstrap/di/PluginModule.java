@@ -992,8 +992,11 @@ public final class PluginModule {
         // off by default, built on the uxmLib update toolkit. Self-registers its permission-gated join notice and
         // returns a stop hook for its recurring check, and the map-marker integration renders warps/spawns onto
         // Dynmap/squaremap when one is installed (homes opt-in).
-        IntegrationsWiring.Wired integrations = IntegrationsWiring.wire(plugin, config, kernel, persistence);
+        IntegrationsWiring.Wired integrations =
+                IntegrationsWiring.wire(plugin, config, kernel, persistence, resources.worldPhase());
         resources.onClose(integrations.stop());
+        resources.addReloadTask(ReloadTask.kernel(
+                "map markers", integrations.redrawMarkers(), "warp and spawn markers drawn again on the web map"));
         // Registered after the messages step, so a reload sends each player the links in the words it has just read.
         IntegrationsWiring.PauseLinks pauseLinks = IntegrationsWiring.serverLinks(plugin, kernel);
         resources.addListener(new com.uxplima.uxmessentials.shared.adapter.inbound.serverlinks.ServerLinksListener(

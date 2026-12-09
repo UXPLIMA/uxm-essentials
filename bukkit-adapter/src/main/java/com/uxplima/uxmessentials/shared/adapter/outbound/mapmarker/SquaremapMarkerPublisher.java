@@ -1,8 +1,14 @@
 package com.uxplima.uxmessentials.shared.adapter.outbound.mapmarker;
 
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.bukkit.Server;
@@ -35,9 +41,16 @@ import xyz.jpenilla.squaremap.api.marker.MarkerOptions;
  * so a re-publish replaces in place and a {@link #remove} drops exactly that icon. {@link #clear} unregisters
  * every layer this plugin registered so a reload re-renders cleanly.
  *
+ * <p>squaremap's web map loads an icon marker's picture from the icon registry, and nothing registers the shipped
+ * icon keys ({@code portal}, {@code world}, {@code house}): a marker under an unregistered key shows as a broken
+ * image. So a configured key no plugin registered gets a plain pin drawn here, one colour per marker kind, and a key
+ * another plugin registered is used as it is. {@link #clear} takes back only the pins this class registered.
+ *
  * <h2>Concurrency</h2>
  * Ownership: <b>concurrent-collection</b>. {@code layers} is a {@link ConcurrentHashMap} keyed by world name;
- * squaremap's own marker registry is thread-safe, so the publisher does not pin a tick thread.
+ * squaremap's own marker registry is thread-safe, so the publisher does not pin a tick thread. {@code pins} is a
+ * concurrent set, and the check-then-register of a pin holds this instance's lock so two markers drawn at once
+ * never register the same key twice.
  */
 @NullMarked
 final class SquaremapMarkerPublisher implements MapMarkerPublisher {
@@ -50,6 +63,7 @@ final class SquaremapMarkerPublisher implements MapMarkerPublisher {
     private final Logger log;
     private final Key layerKey;
     private final Map<String, SimpleLayerProvider> layers = new ConcurrentHashMap<>();
+    private final Set<Key> pins = ConcurrentHashMap.newKeySet();
 
     SquaremapMarkerPublisher(Server server, MapMarkerSettings settings, Logger log) {
         this.server = Objects.requireNonNull(server, "server");
@@ -61,11 +75,15 @@ final class SquaremapMarkerPublisher implements MapMarkerPublisher {
     @Override
     public void publish(MapMarker marker) {
         Objects.requireNonNull(marker, "marker");
-        SimpleLayerProvider layer = layerFor(marker.world());
+        Squaremap api = SquaremapProvider.getOrNull(log);
+        if (api == null) {
+            return;
+        }
+        SimpleLayerProvider layer = layers.computeIfAbsent(marker.world(), name -> registerLayer(api, name));
         if (layer == null) {
             return;
         }
-        layer.addMarker(Key.of(sanitize(marker.id())), icon(marker));
+        layer.addMarker(Key.of(sanitize(marker.id())), icon(api, marker));
     }
 
     @Override
@@ -86,16 +104,23 @@ final class SquaremapMarkerPublisher implements MapMarkerPublisher {
         Squaremap api = SquaremapProvider.getOrNull(log);
         if (api == null) {
             layers.clear();
+            pins.clear();
             return;
         }
         for (String world : layers.keySet()) {
             mapWorld(api, world).ifPresent(mw -> mw.layerRegistry().unregister(layerKey));
         }
         layers.clear();
+        for (Key pin : pins) {
+            api.iconRegistry().unregister(pin);
+        }
+        pins.clear();
     }
 
-    private Icon icon(MapMarker marker) {
-        Icon icon = Marker.icon(Point.of(marker.x(), marker.z()), iconKey(marker.kind()), ICON_SIZE);
+    private Icon icon(Squaremap api, MapMarker marker) {
+        Key image = iconKey(marker.kind());
+        ensureImage(api, image, marker.kind());
+        Icon icon = Marker.icon(Point.of(marker.x(), marker.z()), image, ICON_SIZE);
         MarkerOptions options =
                 MarkerOptions.builder().hoverTooltip(marker.label()).build();
         icon.markerOptions(options);
@@ -106,12 +131,41 @@ final class SquaremapMarkerPublisher implements MapMarkerPublisher {
         return Key.of(sanitize(settings.iconFor(kind)));
     }
 
-    private @org.jspecify.annotations.Nullable SimpleLayerProvider layerFor(String worldName) {
-        Squaremap api = SquaremapProvider.getOrNull(log);
-        if (api == null) {
-            return null;
+    /** Give {@code image} a picture when no plugin registered one, so the web map has something to show. */
+    private synchronized void ensureImage(Squaremap api, Key image, MapMarkerKind kind) {
+        if (api.iconRegistry().hasEntry(image)) {
+            return;
         }
-        return layers.computeIfAbsent(worldName, name -> registerLayer(api, name));
+        api.iconRegistry().register(image, pin(colourOf(kind)));
+        pins.add(image);
+        log.info("event=squaremap_icon_drawn icon={} kind={}", image.getKey(), kind.name());
+    }
+
+    private static Color colourOf(MapMarkerKind kind) {
+        return switch (kind) {
+            case WARP -> new Color(0x8E44AD);
+            case SPAWN -> new Color(0x27AE60);
+            case HOME -> new Color(0xE67E22);
+        };
+    }
+
+    /** A round pin: a filled disc with a dark rim and a light centre, readable on any map colour. */
+    private static BufferedImage pin(Color fill) {
+        BufferedImage image = new BufferedImage(ICON_SIZE, ICON_SIZE, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = image.createGraphics();
+        try {
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setColor(fill);
+            g.fillOval(1, 1, ICON_SIZE - 2, ICON_SIZE - 2);
+            g.setColor(fill.darker().darker());
+            g.setStroke(new BasicStroke(1.5f));
+            g.drawOval(1, 1, ICON_SIZE - 3, ICON_SIZE - 3);
+            g.setColor(Color.WHITE);
+            g.fillOval(5, 5, ICON_SIZE - 10, ICON_SIZE - 10);
+        } finally {
+            g.dispose();
+        }
+        return image;
     }
 
     private @org.jspecify.annotations.Nullable SimpleLayerProvider registerLayer(Squaremap api, String worldName) {

@@ -70,6 +70,7 @@ import com.uxplima.uxmessentials.warps.application.SetWarp;
 import com.uxplima.uxmessentials.warps.application.port.WarpRepository;
 import com.uxplima.uxmessentials.warps.domain.Warp;
 import com.uxplima.uxmessentials.warps.domain.WarpName;
+import com.uxplima.uxmessentials.warps.domain.event.WarpMoved;
 import com.uxplima.uxmessentials.worlds.application.port.WorldRepository;
 import com.uxplima.uxmessentials.worlds.domain.ManagedWorld;
 import com.uxplima.uxmessentials.worlds.domain.NetworkWorld;
@@ -254,7 +255,7 @@ class LiveImportTest {
         assertThat(after.createdAt()).isEqualTo(NOW);
         assertThat(events.published)
                 .as("an existing warp is moved, not created")
-                .isEmpty();
+                .containsExactly(new WarpMoved(WarpName.of("market"), STAFF, moved));
     }
 
     @Test

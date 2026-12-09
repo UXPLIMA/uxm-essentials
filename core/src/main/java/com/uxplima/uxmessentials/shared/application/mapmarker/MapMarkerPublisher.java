@@ -27,6 +27,13 @@ public interface MapMarkerPublisher {
     /** Remove every marker this plugin owns on the map (the whole layer's content), e.g. on disable. */
     void clear();
 
+    /**
+     * Run {@code redraw} each time the map plugin comes up and has dropped what was drawn on it before, such as a
+     * map plugin whose API appears only after the server started or is rebuilt by its own reload. A map plugin
+     * that keeps its markers needs nothing here, which is the default.
+     */
+    default void whenReady(Runnable redraw) {}
+
     /** A publisher that renders nothing: the binding when no supported map plugin is present. */
     static MapMarkerPublisher noOp() {
         return NoOpMapMarkerPublisher.INSTANCE;
