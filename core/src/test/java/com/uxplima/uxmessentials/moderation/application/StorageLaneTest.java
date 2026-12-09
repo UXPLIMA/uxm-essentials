@@ -263,6 +263,41 @@ class StorageLaneTest {
     }
 
     @Test
+    void liftingASanctionFromATargetNothingHereCanReadDoesNotAskAboutTheirExemption() {
+        lane.run(ALEX, SAM, () -> mute.mute(ALEX, SAM, "", Optional.of("spam"), false));
+        scheduler.runAll();
+        assertThat(records.loadMute(SAM)).isNotEqualTo(MuteState.none());
+        lookup.leave(SAM);
+        lane.lift(ALEX, SAM, () -> unmute.unmute(ALEX, SAM));
+
+        scheduler.runAll();
+
+        assertThat(records.loadMute(SAM)).isEqualTo(MuteState.none());
+        assertThat(notifier.keys())
+                .doesNotContain(
+                        ModerationMessageKey.TARGET_EXEMPTION_UNKNOWN.key(),
+                        ModerationMessageKey.TARGET_EXEMPTION_UNREAD.key());
+        assertThat(log.warnings()).isEmpty();
+    }
+
+    @Test
+    void aLiftWaitsBehindEarlierWorkAboutTheSameTarget() {
+        lookup.leave(SAM);
+        stored.hold(SAM);
+        java.util.List<String> order = new java.util.ArrayList<>();
+        lane.run(ALEX, SAM, () -> order.add("mute"));
+        lane.lift(ALEX, SAM, () -> order.add("unmute"));
+
+        scheduler.runAll();
+        assertThat(order).isEmpty();
+
+        stored.release(SAM, Answer.NOT_HELD);
+        scheduler.runAll();
+
+        assertThat(order).containsExactly("mute", "unmute");
+    }
+
+    @Test
     void aStoredReadThatFailsKeepsAnApiSanctionOffTheTargetAndAsksToTryAgain() {
         lookup.leave(SAM);
         stored.answer(SAM, Answer.NO_ANSWER);

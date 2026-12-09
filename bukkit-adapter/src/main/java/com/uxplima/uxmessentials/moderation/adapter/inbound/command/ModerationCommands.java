@@ -69,7 +69,7 @@ public final class ModerationCommands {
                         messages,
                         sink,
                         (a, t) -> services.lane()
-                                .run(a, t, () -> services.unmute().unmute(a, t))),
+                                .lift(a, t, () -> services.unmute().unmute(a, t))),
                 new JailCommand(services, messages, sink, jailGui),
                 target(
                         "unjail",
@@ -79,7 +79,7 @@ public final class ModerationCommands {
                         messages,
                         sink,
                         (a, t) -> services.lane()
-                                .run(a, t, () -> services.unjail().unjail(a, t))),
+                                .lift(a, t, () -> services.unjail().unjail(a, t))),
                 new ToggleJailCommand(services, messages, sink),
                 new JailsCommand(services, messages, sink, scheduler, jailGui),
                 new JailedPlayersCommand(services, messages, sink, scheduler, jailGui),
