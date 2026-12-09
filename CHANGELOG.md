@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.14.4](https://github.com/UXPLIMA/uxm-essentials/compare/v0.14.3...v0.14.4)
+
+### Fixed
+
+- `/spawn`, `/back` and `/deathback` say "teleported to spawn" or "returned to your previous location" once the
+  player arrives. Before, the line came with the command, so a player on cooldown or one whose warmup was cancelled
+  was told they had arrived and stayed where they were.
+- The `/rtp` world picker shows each world's name in colour instead of raw tags such as `<color:#ffe66d>world`.
+- A muted player can no longer talk to their scoreboard team with `/teammsg` or `/tm`. New installs block both; on an
+  existing server add `"teammsg", "tm"` to `muted-blocked-commands` in `modules/moderation/config.conf`.
+
 ## [0.14.3](https://github.com/UXPLIMA/uxm-essentials/compare/v0.14.2...v0.14.3)
 
 ### Fixed
