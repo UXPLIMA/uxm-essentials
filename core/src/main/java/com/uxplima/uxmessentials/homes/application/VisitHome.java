@@ -63,7 +63,11 @@ public final class VisitHome {
         }
         Optional<Home> found = repository.findSlot(owner, slot);
         if (found.isEmpty()) {
-            notifier.send(actor, HomeError.NOT_FOUND.messageKey(), slotPlaceholder(slot));
+            // Another player's empty slot: the line names them, since "you have no home" would mean the visitor.
+            notifier.send(
+                    actor,
+                    HomesMessageKey.HOME_VISIT_NOT_FOUND,
+                    Map.of("player", owner.name(), "slot", Integer.toString(slot.displayNumber())));
             return Result.err(HomeError.NOT_FOUND);
         }
         Home home = found.get();
