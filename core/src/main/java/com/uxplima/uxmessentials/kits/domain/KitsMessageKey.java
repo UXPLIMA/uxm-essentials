@@ -36,6 +36,8 @@ public enum KitsMessageKey implements MessageKey {
     KIT_MENU_PREVIEW_DENIED("kit.menu.preview-denied"),
     KIT_MENU_PREV("kit.menu.prev"),
     KIT_MENU_NEXT("kit.menu.next"),
+    KIT_MENU_EMPTY_NAME("kit.menu.empty-name"),
+    KIT_MENU_EMPTY_LORE("kit.menu.empty-lore"),
     KIT_MENU_BACK("kit.menu.back"),
     KIT_MENU_CATEGORY_NAME("kit.menu.category.name"),
     KIT_MENU_CATEGORY_LORE("kit.menu.category.lore"),

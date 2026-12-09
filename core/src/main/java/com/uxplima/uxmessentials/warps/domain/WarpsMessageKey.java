@@ -52,6 +52,8 @@ public enum WarpsMessageKey implements MessageKey {
     WARP_MENU_LORE_USABLE("warp.menu.lore.usable"),
     WARP_MENU_PREV("warp.menu.prev"),
     WARP_MENU_NEXT("warp.menu.next"),
+    WARP_MENU_EMPTY_NAME("warp.menu.empty-name"),
+    WARP_MENU_EMPTY_LORE("warp.menu.empty-lore"),
 
     // info
     WARP_INFO_HEADER("warp.info.header"),

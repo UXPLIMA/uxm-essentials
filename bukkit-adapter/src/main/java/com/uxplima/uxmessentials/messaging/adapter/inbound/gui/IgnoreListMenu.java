@@ -83,6 +83,9 @@ public final class IgnoreListMenu {
         Objects.requireNonNull(dataFolder, "dataFolder");
         Objects.requireNonNull(log, "log");
         bindings.list("messaging:ignores", this::ignored);
+        // The empty state: one tile in the middle saying there is nothing here, gone as soon as there is.
+        bindings.condition(
+                "messaging:ignores-empty", (ctx, args) -> ignored(ctx).isEmpty());
         MenuText.text(bindings, "ignore_target", this::target);
         bindings.action("messaging:unignore", this::unignore);
         bindings.action("messaging:ignore-add", this::promptAdd);

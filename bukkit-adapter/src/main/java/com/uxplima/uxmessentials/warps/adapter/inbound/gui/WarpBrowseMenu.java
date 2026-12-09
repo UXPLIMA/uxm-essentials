@@ -94,6 +94,10 @@ public final class WarpBrowseMenu {
         Objects.requireNonNull(dataFolder, "dataFolder");
         Objects.requireNonNull(log, "log");
         bindings.list("warps:browse", ctx -> ctx.subject(BrowseLevel.class).entries());
+        // The empty state: one tile in the middle saying there is nothing here, gone as soon as there is.
+        bindings.condition(
+                "warps:browse-empty",
+                (ctx, args) -> ctx.subject(BrowseLevel.class).entries().isEmpty());
         MenuText.text(bindings, "warp_browse_icon", ctx -> rowOf(ctx).icon());
         MenuText.markup(bindings, "warp_browse_name", ctx -> rowOf(ctx).name());
         MenuText.markup(bindings, "warp_browse_lore", ctx -> rowOf(ctx).lore());
