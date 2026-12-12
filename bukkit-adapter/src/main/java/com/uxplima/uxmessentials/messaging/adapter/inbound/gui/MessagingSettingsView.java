@@ -11,6 +11,7 @@ import org.bukkit.entity.Player;
 import com.uxplima.uxmessentials.messaging.application.port.MessageToggleStore;
 import com.uxplima.uxmessentials.messaging.application.port.SocialSpyStore;
 import com.uxplima.uxmessentials.messaging.domain.MessagingMessageKey;
+import com.uxplima.uxmessentials.shared.adapter.inbound.gui.DescribedSetting;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiLayouts;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiText;
 import com.uxplima.uxmessentials.shared.adapter.outbound.BukkitRefs;
@@ -109,7 +110,8 @@ public final class MessagingSettingsView {
                 .layout(layout)
                 .title((viewer, subject) ->
                         guiText.text(BukkitRefs.toRef(viewer), MessagingMessageKey.GUI_SETTINGS_TITLE))
-                .valueLore(MessagingMessageKey.GUI_SETTINGS_VALUE_LORE.key())
+                // Each setting draws its own lore line (DescribedSetting), so the editor's shared one is never read.
+                .valueLore("")
                 .backName(MessagingMessageKey.GUI_SETTINGS_BACK.key())
                 .properties(subject -> settings((PlayerRef) Objects.requireNonNull(subject, "subject")))
                 .onBack(Player::closeInventory)
@@ -117,6 +119,10 @@ public final class MessagingSettingsView {
     }
 
     private List<EditableProperty> settings(PlayerRef viewer) {
+        return DescribedSetting.all(guiText, toggles(viewer));
+    }
+
+    private List<EditableProperty> toggles(PlayerRef viewer) {
         List<EditableProperty> properties = new ArrayList<>(2);
         properties.add(ToggleProperty.ofBoolean(
                 MessagingMessageKey.GUI_SETTINGS_ACCEPT.key(),

@@ -53,11 +53,12 @@ public enum PosesMessageKey implements MessageKey {
     // labels: the current-pose status display and the player-sit opt-out.
     POSES_GUI_TITLE("poses.gui.title"),
     POSES_GUI_BACK("poses.gui.back"),
-    POSES_GUI_VALUE_LORE("poses.gui.value-lore"),
     POSES_GUI_VALUE_ON("poses.gui.value-on"),
     POSES_GUI_VALUE_OFF("poses.gui.value-off"),
     POSES_GUI_STATUS("poses.gui.status"),
-    POSES_GUI_PLAYERSIT("poses.gui.playersit");
+    POSES_GUI_STATUS_LORE("poses.gui.status-lore"),
+    POSES_GUI_PLAYERSIT("poses.gui.playersit"),
+    POSES_GUI_PLAYERSIT_LORE("poses.gui.playersit-lore");
 
     private final String key;
 

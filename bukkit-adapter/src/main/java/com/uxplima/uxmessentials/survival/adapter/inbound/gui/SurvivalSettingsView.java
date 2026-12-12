@@ -84,7 +84,6 @@ public final class SurvivalSettingsView {
                 .menus(menus)
                 .layout(layout)
                 .title(SurvivalMessageKey.SURVIVAL_GUI_TITLE)
-                .valueLore(SurvivalMessageKey.SURVIVAL_GUI_VALUE_LORE)
                 .backName(SurvivalMessageKey.SURVIVAL_GUI_BACK)
                 .settings(this::settings)
                 .onBack((player, viewer) -> player.closeInventory())
