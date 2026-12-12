@@ -98,9 +98,7 @@ public final class PlaytimeView {
                 .menus(menus)
                 .layout(layout)
                 .title(title)
-                .backName(PlayerstateMessageKey.PLAYTIME_GUI_BACK)
                 .settings(who -> rows(breakdown))
-                .onBack((p, who) -> p.closeInventory())
                 .build();
     }
 

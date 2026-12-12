@@ -67,9 +67,7 @@ public final class ScoreboardSettingsView {
                 .menus(menus)
                 .layout(layout)
                 .title(ScoreboardMessageKey.GUI_TITLE)
-                .backName(ScoreboardMessageKey.GUI_BACK)
                 .settings(viewer -> buttons(scheduler, messages, visibility, toggle, viewer))
-                .onBack((player, who) -> player.closeInventory())
                 .build();
     }
 

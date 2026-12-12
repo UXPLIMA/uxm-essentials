@@ -69,7 +69,6 @@ public enum MessagingMessageKey implements MessageKey {
 
     // management GUIs: /msgsettings settings panel
     GUI_SETTINGS_TITLE("messaging.gui.settings.title"),
-    GUI_SETTINGS_BACK("messaging.gui.settings.back"),
     GUI_SETTINGS_ACCEPT("messaging.gui.settings.accept"),
     GUI_SETTINGS_ACCEPT_LORE("messaging.gui.settings.accept-lore"),
     GUI_SETTINGS_SOCIALSPY("messaging.gui.settings.socialspy"),

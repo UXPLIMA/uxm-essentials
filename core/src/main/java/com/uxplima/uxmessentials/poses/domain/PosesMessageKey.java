@@ -52,7 +52,6 @@ public enum PosesMessageKey implements MessageKey {
     // The /poses settings & status panel: the title, the shared value line, the on/off values, and the two button
     // labels: the current-pose status display and the player-sit opt-out.
     POSES_GUI_TITLE("poses.gui.title"),
-    POSES_GUI_BACK("poses.gui.back"),
     POSES_GUI_VALUE_ON("poses.gui.value-on"),
     POSES_GUI_VALUE_OFF("poses.gui.value-off"),
     POSES_GUI_STATUS("poses.gui.status"),

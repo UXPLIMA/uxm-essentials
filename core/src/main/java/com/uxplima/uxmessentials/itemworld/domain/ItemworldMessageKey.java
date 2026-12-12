@@ -272,7 +272,6 @@ public enum ItemworldMessageKey implements MessageKey {
     GUI_HUB_WEATHER_RAIN_LORE("itemworld.gui.hub.weather-rain-lore"),
     GUI_HUB_CLEAR_DROPS_LORE("itemworld.gui.hub.clear-drops-lore"),
     GUI_HUB_CLEAR_MOBS_LORE("itemworld.gui.hub.clear-mobs-lore"),
-    GUI_HUB_BACK("itemworld.gui.hub.back"),
     GUI_HUB_WORKSTATION("itemworld.gui.hub.workstation"),
     GUI_HUB_TIME_DAY("itemworld.gui.hub.time-day"),
     GUI_HUB_TIME_NIGHT("itemworld.gui.hub.time-night"),

@@ -188,7 +188,6 @@ public enum PlayerstateMessageKey implements MessageKey {
     // /playtime GUI
     PLAYTIME_GUI_TITLE("playerstate.playtime.gui.title"),
     PLAYTIME_GUI_TITLE_OTHER("playerstate.playtime.gui.title-other"),
-    PLAYTIME_GUI_BACK("playerstate.playtime.gui.back"),
     PLAYTIME_GUI_TODAY("playerstate.playtime.gui.today"),
     PLAYTIME_GUI_TODAY_LORE("playerstate.playtime.gui.today-lore"),
     PLAYTIME_GUI_WEEK("playerstate.playtime.gui.week"),

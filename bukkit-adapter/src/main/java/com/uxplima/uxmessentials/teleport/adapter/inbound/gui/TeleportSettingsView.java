@@ -58,9 +58,7 @@ public final class TeleportSettingsView {
                 .menus(menus)
                 .layout(layout)
                 .title(TeleportMessageKey.GUI_SETTINGS_TITLE)
-                .backName(TeleportMessageKey.GUI_SETTINGS_BACK)
                 .settings(viewer -> settings(messages, scheduler, flags, viewer))
-                .onBack((player, viewer) -> player.closeInventory())
                 .build();
     }
 

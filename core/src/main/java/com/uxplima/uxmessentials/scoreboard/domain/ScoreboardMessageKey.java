@@ -20,7 +20,6 @@ public enum ScoreboardMessageKey implements MessageKey {
 
     // /scoreboard gui. The per-player display settings panel
     GUI_TITLE("scoreboard.gui.title"),
-    GUI_BACK("scoreboard.gui.back"),
     GUI_VISIBILITY("scoreboard.gui.visibility"),
     GUI_VISIBILITY_LORE("scoreboard.gui.visibility-lore"),
     GUI_VALUE_SHOWN("scoreboard.gui.value-shown"),

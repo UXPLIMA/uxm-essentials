@@ -3,7 +3,6 @@ package com.uxplima.uxmessentials.shared.adapter.inbound.gui;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.BiConsumer;
 import java.util.function.Function;
 
 import org.bukkit.entity.Player;
@@ -33,7 +32,9 @@ import org.jspecify.annotations.Nullable;
  * management GUI loads its layout (the delete slot in that conf, if any, is ignored. A settings panel never
  * deletes), all text is a {@link MessageKey}, each setting
  * describes itself through its own {@code <label>-lore} line ({@link DescribedSetting}), and every build/flip hops through the shared {@link Scheduler} on the
- * viewer's thread with the write off it. The back button closes the menu.
+ * viewer's thread with the write off it. The panel
+ * draws no back button: a player opens it from a command or the hub with nothing behind it, so the back slot shows the
+ * frame rather than a button that only closes the window.
  */
 @NullMarked
 public final class SettingsPanelView {
@@ -53,17 +54,15 @@ public final class SettingsPanelView {
         this.menus = Objects.requireNonNull(builder.menus, "menus");
         this.layout = Objects.requireNonNull(builder.layout, "layout");
         this.properties = Objects.requireNonNull(builder.properties, "properties");
-        BiConsumer<Player, PlayerRef> onBack = Objects.requireNonNull(builder.onBack, "onBack");
         this.spec = EditorSpec.builder()
                 .layout(layout)
                 .title((viewer, subject) -> guiText.text(BukkitRefs.toRef(viewer), title))
                 // Every setting draws its own lore line (DescribedSetting), so the editor's shared one is never read.
                 .valueLore(NO_SHARED_LORE)
-                .backName(Objects.requireNonNull(builder.backName, "backName").key())
                 // The subject is always the viewer's own PlayerRef, so the property provider re-reads its
                 // settings closing over it on every draw, so a toggle shows its new state at once.
                 .properties(subject -> settingsFor((PlayerRef) Objects.requireNonNull(subject, "subject")))
-                .onBack(player -> onBack.accept(player, BukkitRefs.toRef(player)))
+                .withoutBack()
                 .build();
     }
 
@@ -95,16 +94,14 @@ public final class SettingsPanelView {
         return DescribedSetting.all(guiText, properties.apply(viewer));
     }
 
-    /** Fluent builder: a module names its layout, its title and back keys, and its per-viewer settings. */
+    /** Fluent builder: a module names its layout, its title, and its per-viewer settings. */
     @NullMarked
     public static final class Builder {
         private @Nullable GuiText guiText;
         private @Nullable Menus menus;
         private @Nullable EntityEditorLayout layout;
         private @Nullable MessageKey title;
-        private @Nullable MessageKey backName;
         private @Nullable Function<PlayerRef, List<EditableProperty>> properties;
-        private @Nullable BiConsumer<Player, PlayerRef> onBack;
 
         private Builder() {}
 
@@ -130,20 +127,9 @@ public final class SettingsPanelView {
             return this;
         }
 
-        public Builder backName(MessageKey backName) {
-            this.backName = Objects.requireNonNull(backName, "backName");
-            return this;
-        }
-
         /** The settings for a viewer, re-read each open: one {@link EditableProperty} per toggle/row/action. */
         public Builder settings(Function<PlayerRef, List<EditableProperty>> settings) {
             this.properties = Objects.requireNonNull(settings, "settings");
-            return this;
-        }
-
-        /** What the back button does (e.g. close the menu, or reopen the hub). */
-        public Builder onBack(BiConsumer<Player, PlayerRef> onBack) {
-            this.onBack = Objects.requireNonNull(onBack, "onBack");
             return this;
         }
 
