@@ -93,7 +93,6 @@ public enum CommunicationMessageKey implements MessageKey {
     // The per-announcement editor: the title, the shared value lore each property's value renders into, the back
     // button, the delete button and its confirm title, and the on/off and none words a value lore shows.
     ANNOUNCE_EDITOR_TITLE("communication.announce.editor.title"),
-    ANNOUNCE_EDITOR_VALUE_LORE("communication.announce.editor.value-lore"),
     ANNOUNCE_EDITOR_BACK("communication.announce.editor.back"),
     ANNOUNCE_EDITOR_DELETE("communication.announce.editor.delete"),
     ANNOUNCE_EDITOR_DELETE_CONFIRM("communication.announce.editor.delete-confirm"),
@@ -104,6 +103,7 @@ public enum CommunicationMessageKey implements MessageKey {
     // The editable properties: message (the lines, edited as a list), enabled, the per-channel toggles, and the
     // world and permission targets that compose into the stored display condition.
     ANNOUNCE_EDITOR_PROP_MESSAGE("communication.announce.editor.prop-message"),
+    ANNOUNCE_EDITOR_PROP_MESSAGE_LORE("communication.announce.editor.prop-message-lore"),
     ANNOUNCE_EDITOR_MESSAGE_TITLE("communication.announce.editor.message-title"),
     ANNOUNCE_EDITOR_MESSAGE_ENTRY_NAME("communication.announce.editor.message-entry-name"),
     ANNOUNCE_EDITOR_MESSAGE_ENTRY_HINTS("communication.announce.editor.message-entry-hints"),
@@ -113,14 +113,22 @@ public enum CommunicationMessageKey implements MessageKey {
     ANNOUNCE_EDITOR_MESSAGE_REMOVE_CONFIRM("communication.announce.editor.message-remove-confirm"),
     ANNOUNCE_EDITOR_MESSAGE_BACK("communication.announce.editor.message-back"),
     ANNOUNCE_EDITOR_PROP_ENABLED("communication.announce.editor.prop-enabled"),
+    ANNOUNCE_EDITOR_PROP_ENABLED_LORE("communication.announce.editor.prop-enabled-lore"),
     ANNOUNCE_EDITOR_PROP_CHANNEL_CHAT("communication.announce.editor.prop-channel-chat"),
+    ANNOUNCE_EDITOR_PROP_CHANNEL_CHAT_LORE("communication.announce.editor.prop-channel-chat-lore"),
     ANNOUNCE_EDITOR_PROP_CHANNEL_ACTION_BAR("communication.announce.editor.prop-channel-action-bar"),
+    ANNOUNCE_EDITOR_PROP_CHANNEL_ACTION_BAR_LORE("communication.announce.editor.prop-channel-action-bar-lore"),
     ANNOUNCE_EDITOR_PROP_CHANNEL_TITLE("communication.announce.editor.prop-channel-title"),
+    ANNOUNCE_EDITOR_PROP_CHANNEL_TITLE_LORE("communication.announce.editor.prop-channel-title-lore"),
     ANNOUNCE_EDITOR_PROP_CHANNEL_SUBTITLE("communication.announce.editor.prop-channel-subtitle"),
+    ANNOUNCE_EDITOR_PROP_CHANNEL_SUBTITLE_LORE("communication.announce.editor.prop-channel-subtitle-lore"),
     ANNOUNCE_EDITOR_PROP_CHANNEL_BOSS_BAR("communication.announce.editor.prop-channel-boss-bar"),
+    ANNOUNCE_EDITOR_PROP_CHANNEL_BOSS_BAR_LORE("communication.announce.editor.prop-channel-boss-bar-lore"),
     ANNOUNCE_EDITOR_PROP_WORLD("communication.announce.editor.prop-world"),
+    ANNOUNCE_EDITOR_PROP_WORLD_LORE("communication.announce.editor.prop-world-lore"),
     ANNOUNCE_EDITOR_PROP_WORLD_PROMPT("communication.announce.editor.prop-world-prompt"),
     ANNOUNCE_EDITOR_PROP_PERMISSION("communication.announce.editor.prop-permission"),
+    ANNOUNCE_EDITOR_PROP_PERMISSION_LORE("communication.announce.editor.prop-permission-lore"),
     ANNOUNCE_EDITOR_PROP_PERMISSION_PROMPT("communication.announce.editor.prop-permission-prompt"),
 
     // /announce settings: the global announcer settings screen reached from the list GUI's last slot. The list
@@ -130,11 +138,12 @@ public enum CommunicationMessageKey implements MessageKey {
     ANNOUNCE_SETTINGS_BUTTON("communication.announce.settings.button"),
     ANNOUNCE_SETTINGS_TITLE("communication.announce.settings.title"),
     ANNOUNCE_SETTINGS_BACK("communication.announce.settings.back"),
-    ANNOUNCE_SETTINGS_VALUE_LORE("communication.announce.settings.value-lore"),
     ANNOUNCE_SETTINGS_VALUE_DEFAULT("communication.announce.settings.value-default"),
     ANNOUNCE_SETTINGS_PROP_INTERVAL("communication.announce.settings.prop-interval"),
+    ANNOUNCE_SETTINGS_PROP_INTERVAL_LORE("communication.announce.settings.prop-interval-lore"),
     ANNOUNCE_SETTINGS_PROP_INTERVAL_PROMPT("communication.announce.settings.prop-interval-prompt"),
     ANNOUNCE_SETTINGS_PROP_MIN_PLAYERS("communication.announce.settings.prop-min-players"),
+    ANNOUNCE_SETTINGS_PROP_MIN_PLAYERS_LORE("communication.announce.settings.prop-min-players-lore"),
     ANNOUNCE_SETTINGS_PROP_MIN_PLAYERS_PROMPT("communication.announce.settings.prop-min-players-prompt");
 
     private final String key;
