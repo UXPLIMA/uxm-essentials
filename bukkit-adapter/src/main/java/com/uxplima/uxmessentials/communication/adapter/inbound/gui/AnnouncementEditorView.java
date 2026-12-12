@@ -20,6 +20,7 @@ import com.uxplima.uxmessentials.communication.domain.AnnouncerSettings;
 import com.uxplima.uxmessentials.communication.domain.CommunicationMessageKey;
 import com.uxplima.uxmessentials.communication.domain.StoredAnnouncement;
 import com.uxplima.uxmessentials.shared.adapter.inbound.command.CommandFeedback;
+import com.uxplima.uxmessentials.shared.adapter.inbound.gui.DescribedSetting;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.EntityListLayout;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.EntityListView;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiLayouts;
@@ -154,9 +155,10 @@ public final class AnnouncementEditorView {
                 .layout(editorLayout)
                 .title((viewer, announcement) -> guiText.text(
                         viewer, CommunicationMessageKey.ANNOUNCE_EDITOR_TITLE.key(), Map.of("id", announcement.id())))
-                .valueLore(CommunicationMessageKey.ANNOUNCE_EDITOR_VALUE_LORE.key())
+                // Every property draws its own lore line (DescribedSetting), so the editor's shared one is never read.
+                .valueLore("")
                 .backName(CommunicationMessageKey.ANNOUNCE_EDITOR_BACK.key())
-                .properties(this::properties)
+                .properties(announcement -> DescribedSetting.all(guiText, properties(announcement)))
                 // list is assigned after this builder; both back and delete reach it through openList at click time
                 // (the lambdas run long after construction), so the field read is always the fully-built list.
                 .onBack(player -> openList(player, BukkitRefs.toRef(player)))
@@ -178,9 +180,10 @@ public final class AnnouncementEditorView {
                 .guiText(guiText)
                 .layout(settingsLayout)
                 .title((viewer, ignored) -> guiText.text(viewer, CommunicationMessageKey.ANNOUNCE_SETTINGS_TITLE.key()))
-                .valueLore(CommunicationMessageKey.ANNOUNCE_SETTINGS_VALUE_LORE.key())
+                // Every property draws its own lore line (DescribedSetting), so the editor's shared one is never read.
+                .valueLore("")
                 .backName(CommunicationMessageKey.ANNOUNCE_SETTINGS_BACK.key())
-                .properties(ignored -> settingsProperties())
+                .properties(ignored -> DescribedSetting.all(guiText, settingsProperties()))
                 .onBack(player -> openList(player, BukkitRefs.toRef(player)))
                 .build();
 
