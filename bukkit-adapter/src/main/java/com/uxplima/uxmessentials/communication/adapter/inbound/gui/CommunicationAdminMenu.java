@@ -129,19 +129,29 @@ public final class CommunicationAdminMenu {
         menus.open(viewer, PANEL_SPEC_ID, null);
     }
 
-    /** The chat-lock value lore: the locked/unlocked word, redrawn in place after each flip. */
+    /**
+     * The chat-lock lore: what the lock does, whether it is on, and what a click does, redrawn in place after each
+     * flip so the state line follows the click.
+     */
     private String lockStateLore(MenuContext ctx) {
-        return messages.resolve(
-                BukkitRefs.toRef(ctx.viewer()),
+        PlayerRef viewer = BukkitRefs.toRef(ctx.viewer());
+        String state = messages.resolve(
+                viewer,
                 chatLock.isLocked()
                         ? CommunicationMessageKey.GUI_VALUE_LOCKED
                         : CommunicationMessageKey.GUI_VALUE_UNLOCKED,
                 Map.of());
+        return messages.resolve(viewer, CommunicationMessageKey.GUI_CHAT_LOCK_LORE, Map.of("value", state));
     }
 
-    /** Flip the live {@link ChatLock} the {@code /togglechat} command flips; the panel re-renders the new state. */
+    /**
+     * Flip the live {@link ChatLock} the {@code /togglechat} command flips, then repaint the panel so the tile's
+     * state line follows the click. The panel has no refresh timer, so without the repaint the tile kept the state it
+     * opened with until the panel was opened again.
+     */
     private void toggleChatLock(MenuActionContext ctx) {
         chatLock.toggle();
+        ctx.control().refresh();
     }
 
     /** Confirm-gate the {@code /clearchat} fan-out; cancel reopens the panel. */
