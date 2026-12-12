@@ -75,7 +75,7 @@ public final class ManagementHubView {
                 .name(Tiles.blankName())
                 .lore(Tiles.titled(
                         guiText.text(viewer, entry.label()),
-                        guiText.text(viewer, GuiMessageKey.HUB_ENTRY_LORE, placeholders)))
+                        guiText.text(viewer, GuiMessageKey.hubEntryLore(entry.id()), placeholders)))
                 .build();
     }
 }

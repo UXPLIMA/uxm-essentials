@@ -268,7 +268,7 @@ public final class TeleportWiring {
         guiRegistry.register(new ManagementGuiEntry(
                 "teleport",
                 TeleportMessageKey.GUI_SETTINGS_TITLE,
-                org.bukkit.Material.ENDER_PEARL,
+                org.bukkit.Material.COMPASS,
                 TeleportPermissions.TELEPORT_GUI,
                 settingsView::open));
         // The /rtp menu-engine world picker (opened by /rtp gui). Registered with the shared menu bindings, its
