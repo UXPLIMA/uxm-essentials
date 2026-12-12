@@ -41,7 +41,9 @@ public enum WorldEditorMessageKey implements MessageKey {
     CREATE_SEED_LORE("world.editor.create.seed-lore"),
     CREATE_SEED_PROMPT("world.editor.create.seed-prompt"),
     CREATE_SEED_INVALID("world.editor.create.seed-invalid"),
-    CREATE_CYCLE_HINT("world.editor.create.cycle-hint"),
+    CREATE_ENVIRONMENT_LORE("world.editor.create.environment-lore"),
+    CREATE_TYPE_LORE("world.editor.create.type-lore"),
+    CREATE_GENERATOR_LORE("world.editor.create.generator-lore"),
     CREATE_CONFIRM("world.editor.create.confirm"),
     CREATE_CONFIRM_LORE("world.editor.create.confirm-lore"),
 

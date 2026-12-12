@@ -264,7 +264,14 @@ public enum ItemworldMessageKey implements MessageKey {
 
     // Utilities hub, /itemworld gui. The launcher chrome (title, button lore, back) plus one label per button.
     GUI_HUB_TITLE("itemworld.gui.hub.title"),
-    GUI_HUB_VALUE_LORE("itemworld.gui.hub.value-lore"),
+    GUI_HUB_STATION_LORE("itemworld.gui.hub.station-lore"),
+    GUI_HUB_ENDERCHEST_LORE("itemworld.gui.hub.enderchest-lore"),
+    GUI_HUB_TIME_DAY_LORE("itemworld.gui.hub.time-day-lore"),
+    GUI_HUB_TIME_NIGHT_LORE("itemworld.gui.hub.time-night-lore"),
+    GUI_HUB_WEATHER_CLEAR_LORE("itemworld.gui.hub.weather-clear-lore"),
+    GUI_HUB_WEATHER_RAIN_LORE("itemworld.gui.hub.weather-rain-lore"),
+    GUI_HUB_CLEAR_DROPS_LORE("itemworld.gui.hub.clear-drops-lore"),
+    GUI_HUB_CLEAR_MOBS_LORE("itemworld.gui.hub.clear-mobs-lore"),
     GUI_HUB_BACK("itemworld.gui.hub.back"),
     GUI_HUB_WORKSTATION("itemworld.gui.hub.workstation"),
     GUI_HUB_TIME_DAY("itemworld.gui.hub.time-day"),
