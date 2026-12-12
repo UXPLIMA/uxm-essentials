@@ -27,6 +27,7 @@ import com.uxplima.uxmessentials.shared.adapter.outbound.BukkitRefs;
 import com.uxplima.uxmessentials.shared.application.port.Messages;
 import com.uxplima.uxmessentials.shared.domain.PlayerRef;
 import com.uxplima.uxmessentials.shared.domain.message.MessageKey;
+import com.uxplima.uxmessentials.shared.domain.message.SharedMessageKey;
 import com.uxplima.uxmlib.gui.input.TextInput;
 import com.uxplima.uxmlib.menu.EntityEditorLayout;
 import com.uxplima.uxmlib.menu.EntityEditorView;
@@ -186,7 +187,9 @@ public final class MenuCommandEditorView {
                         CustomMenusMessageKey.MENU_COMMAND_ALIASES_ADD_PROMPT.key(),
                         CustomMenusMessageKey.MENU_COMMAND_ALIASES_EDIT_PROMPT.key(),
                         CustomMenusMessageKey.MENU_COMMAND_ALIASES_REMOVE_CONFIRM.key(),
-                        CustomMenusMessageKey.MENU_COMMAND_ALIASES_BACK.key()),
+                        CustomMenusMessageKey.MENU_COMMAND_ALIASES_BACK.key(),
+                        SharedMessageKey.EDITOR_VALUE_NONE.key(),
+                        ""),
                 aliasLayout,
                 textInput::prompt,
                 scheduler);

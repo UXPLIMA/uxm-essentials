@@ -161,7 +161,11 @@ public enum SharedMessageKey implements MessageKey {
     BOARD_NONE("board.none"),
     BOARD_RESETS_DAYS("board.resets-days"),
     BOARD_RESETS_HOURS("board.resets-hours"),
-    BOARD_RESETS_MINUTES("board.resets-minutes");
+    BOARD_RESETS_MINUTES("board.resets-minutes"),
+
+    // The word an editor setting's information line shows when the setting holds nothing: a command with no name, a
+    // menu with no permission, a list with no lines. "current" with nothing after it reads as a missing line.
+    EDITOR_VALUE_NONE("editor.value.none");
 
     private final String key;
 
