@@ -205,7 +205,7 @@ public final class MenuCommandEditorView {
                 target,
                 CustomMenusMessageKey.MENU_COMMAND_DENY_MESSAGE,
                 CustomMenusMessageKey.MENU_COMMAND_DENY_MESSAGE_PROMPT,
-                Material.BARRIER,
+                Material.OAK_SIGN,
                 () -> command(target).flatMap(OpenCommandSpec::denyMessage).orElse(""),
                 (command, value) -> command.withDenyMessage(value));
     }

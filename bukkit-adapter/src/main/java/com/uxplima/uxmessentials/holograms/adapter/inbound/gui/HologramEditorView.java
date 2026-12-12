@@ -533,7 +533,7 @@ public final class HologramEditorView {
         return new ListProperty(
                 "editor.list-entry",
                 HologramsMessageKey.HOLOGRAM_GUI_PROP_BLACKLIST.key(),
-                Material.BARRIER,
+                Material.IRON_BARS,
                 guiText,
                 theme,
                 () -> currentBlacklist(name),

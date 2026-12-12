@@ -162,7 +162,7 @@ public final class NpcEditorView {
                 name, SetNpcState.Flag.ON_FIRE, NpcMessageKey.NPC_GUI_PROP_ON_FIRE, Material.FLINT_AND_STEEL));
         props.add(
                 stateProperty(name, SetNpcState.Flag.INVISIBLE, NpcMessageKey.NPC_GUI_PROP_INVISIBLE, Material.GLASS));
-        props.add(stateProperty(name, SetNpcState.Flag.SILENT, NpcMessageKey.NPC_GUI_PROP_SILENT, Material.BARRIER));
+        props.add(stateProperty(name, SetNpcState.Flag.SILENT, NpcMessageKey.NPC_GUI_PROP_SILENT, Material.WHITE_WOOL));
         props.add(showInTabProperty(name));
         props.add(actionsProperty(name));
         props.add(moveProperty(name));
