@@ -87,10 +87,12 @@ final class NpcEquipmentProperty implements EditableProperty {
         return Material.ARMOR_STAND;
     }
 
+    /** How many slots the NPC wears something in, or nothing when it wears nothing, so the button says none. */
     @Override
     public String valueLore(Player viewer) {
         Objects.requireNonNull(viewer, "viewer");
-        return Integer.toString(current.get().size());
+        int worn = current.get().size();
+        return worn == 0 ? "" : Integer.toString(worn);
     }
 
     @Override

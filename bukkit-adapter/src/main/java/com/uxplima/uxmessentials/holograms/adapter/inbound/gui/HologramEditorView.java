@@ -34,6 +34,7 @@ import com.uxplima.uxmessentials.shared.application.port.PlayerLookup;
 import com.uxplima.uxmessentials.shared.domain.PlayerRef;
 import com.uxplima.uxmessentials.shared.domain.Position;
 import com.uxplima.uxmessentials.shared.domain.message.MessageKey;
+import com.uxplima.uxmessentials.shared.domain.message.SharedMessageKey;
 import com.uxplima.uxmlib.gui.input.TextInput;
 import com.uxplima.uxmlib.menu.EntityEditorLayout;
 import com.uxplima.uxmlib.menu.EntityEditorView;
@@ -275,7 +276,9 @@ public final class HologramEditorView {
                         HologramsMessageKey.HOLOGRAM_GUI_LINES_ADD_PROMPT.key(),
                         HologramsMessageKey.HOLOGRAM_GUI_LINES_EDIT_PROMPT.key(),
                         HologramsMessageKey.HOLOGRAM_GUI_LINES_REMOVE_CONFIRM.key(),
-                        HologramsMessageKey.HOLOGRAM_GUI_LINES_BACK.key()),
+                        HologramsMessageKey.HOLOGRAM_GUI_LINES_BACK.key(),
+                        SharedMessageKey.EDITOR_VALUE_NONE.key(),
+                        ""),
                 sub.listLayout(),
                 textInput::prompt,
                 scheduler);
@@ -546,7 +549,9 @@ public final class HologramEditorView {
                         HologramsMessageKey.HOLOGRAM_GUI_BLACKLIST_ADD_PROMPT.key(),
                         HologramsMessageKey.HOLOGRAM_GUI_BLACKLIST_EDIT_PROMPT.key(),
                         HologramsMessageKey.HOLOGRAM_GUI_BLACKLIST_REMOVE_CONFIRM.key(),
-                        HologramsMessageKey.HOLOGRAM_GUI_BLACKLIST_BACK.key()),
+                        HologramsMessageKey.HOLOGRAM_GUI_BLACKLIST_BACK.key(),
+                        SharedMessageKey.EDITOR_VALUE_NONE.key(),
+                        ""),
                 sub.listLayout(),
                 textInput::prompt,
                 scheduler);

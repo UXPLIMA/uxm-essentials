@@ -27,6 +27,7 @@ import com.uxplima.uxmessentials.shared.adapter.outbound.BukkitRefs;
 import com.uxplima.uxmessentials.shared.application.port.Messages;
 import com.uxplima.uxmessentials.shared.domain.PlayerRef;
 import com.uxplima.uxmessentials.shared.domain.message.MessageKey;
+import com.uxplima.uxmessentials.shared.domain.message.SharedMessageKey;
 import com.uxplima.uxmlib.gui.input.TextInput;
 import com.uxplima.uxmlib.item.SerializedItems;
 import com.uxplima.uxmlib.menu.EntityEditorLayout;
@@ -349,7 +350,9 @@ public final class MenuItemEditorView {
                         CustomMenusMessageKey.MENU_ITEM_EDITOR_LORE_ADD_PROMPT.key(),
                         CustomMenusMessageKey.MENU_ITEM_EDITOR_LORE_EDIT_PROMPT.key(),
                         CustomMenusMessageKey.MENU_ITEM_EDITOR_LORE_REMOVE_CONFIRM.key(),
-                        CustomMenusMessageKey.MENU_ITEM_EDITOR_LORE_BACK.key()),
+                        CustomMenusMessageKey.MENU_ITEM_EDITOR_LORE_BACK.key(),
+                        SharedMessageKey.EDITOR_VALUE_NONE.key(),
+                        ""),
                 loreLayout,
                 textInput::prompt,
                 scheduler);

@@ -33,6 +33,7 @@ import com.uxplima.uxmessentials.shared.display.BroadcastChannel;
 import com.uxplima.uxmessentials.shared.display.ConditionTargets;
 import com.uxplima.uxmessentials.shared.domain.PlayerRef;
 import com.uxplima.uxmessentials.shared.domain.message.MessageKey;
+import com.uxplima.uxmessentials.shared.domain.message.SharedMessageKey;
 import com.uxplima.uxmlib.gui.input.InputRequest;
 import com.uxplima.uxmlib.gui.input.TextInput;
 import com.uxplima.uxmlib.item.ItemBuilder;
@@ -447,7 +448,9 @@ public final class AnnouncementEditorView {
                         CommunicationMessageKey.ANNOUNCE_EDITOR_MESSAGE_ADD_PROMPT.key(),
                         CommunicationMessageKey.ANNOUNCE_EDITOR_MESSAGE_EDIT_PROMPT.key(),
                         CommunicationMessageKey.ANNOUNCE_EDITOR_MESSAGE_REMOVE_CONFIRM.key(),
-                        CommunicationMessageKey.ANNOUNCE_EDITOR_MESSAGE_BACK.key()),
+                        CommunicationMessageKey.ANNOUNCE_EDITOR_MESSAGE_BACK.key(),
+                        SharedMessageKey.EDITOR_VALUE_NONE.key(),
+                        ""),
                 messageListLayout,
                 textInput::prompt,
                 scheduler);

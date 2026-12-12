@@ -34,6 +34,7 @@ import com.uxplima.uxmessentials.shared.domain.PlayerRef;
 import com.uxplima.uxmessentials.shared.domain.Position;
 import com.uxplima.uxmessentials.shared.domain.action.ClickAction;
 import com.uxplima.uxmessentials.shared.domain.message.MessageKey;
+import com.uxplima.uxmessentials.shared.domain.message.SharedMessageKey;
 import com.uxplima.uxmlib.gui.input.TextInput;
 import com.uxplima.uxmlib.menu.EntityEditorLayout;
 import com.uxplima.uxmlib.menu.EntityEditorView;
@@ -428,7 +429,9 @@ public final class NpcEditorView {
                         NpcMessageKey.NPC_GUI_ACTIONS_ADD_PROMPT.key(),
                         NpcMessageKey.NPC_GUI_ACTIONS_EDIT_PROMPT.key(),
                         NpcMessageKey.NPC_GUI_ACTIONS_REMOVE_CONFIRM.key(),
-                        NpcMessageKey.NPC_GUI_ACTIONS_BACK.key()),
+                        NpcMessageKey.NPC_GUI_ACTIONS_BACK.key(),
+                        SharedMessageKey.EDITOR_VALUE_NONE.key(),
+                        ""),
                 sub.actions(),
                 textInput::prompt,
                 scheduler);

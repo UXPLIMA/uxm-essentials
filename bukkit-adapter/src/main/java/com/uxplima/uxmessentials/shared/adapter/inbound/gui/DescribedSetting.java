@@ -11,6 +11,7 @@ import org.bukkit.entity.Player;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 
+import com.uxplima.uxmessentials.shared.domain.message.SharedMessageKey;
 import com.uxplima.uxmlib.menu.property.EditableProperty;
 import com.uxplima.uxmlib.menu.property.PropertyClick;
 import org.jspecify.annotations.NullMarked;
@@ -73,11 +74,20 @@ public final class DescribedSetting implements EditableProperty {
     /**
      * The value as words: what the setting painted, read as text, or its plain value. A list paints its entries
      * ("hello, world") where its plain value is only how many there are, and the entries are what the player wants.
+     *
+     * <p>A setting that holds nothing reads as the word for none. A blank value would leave "current" with nothing
+     * after it, which looks like a line that failed to load rather than a setting nobody filled in.
      */
     private String value(Player viewer) {
-        return setting.drawnValue(viewer)
+        String value = setting.drawnValue(viewer)
                 .map(PlainTextComponentSerializer.plainText()::serialize)
                 .orElseGet(() -> setting.valueLore(viewer));
+        return value.isBlank() ? none(viewer) : value;
+    }
+
+    private String none(Player viewer) {
+        return PlainTextComponentSerializer.plainText()
+                .serialize(guiText.text(viewer, SharedMessageKey.EDITOR_VALUE_NONE.key(), Map.of()));
     }
 
     @Override

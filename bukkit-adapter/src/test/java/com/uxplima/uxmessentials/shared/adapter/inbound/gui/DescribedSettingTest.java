@@ -75,6 +75,20 @@ class DescribedSettingTest {
                 .doesNotContain(SmallCaps.of("current") + " 2");
     }
 
+    @Test
+    void aSettingThatHoldsNothingSaysNone() {
+        String drawn = drawn(new Setting(Optional.empty(), ""));
+
+        assertThat(drawn).contains(SmallCaps.of("current") + " " + SmallCaps.of("none"));
+    }
+
+    @Test
+    void aListThatHoldsNothingSaysNone() {
+        String drawn = drawn(new Setting(Optional.of(Component.empty()), "0"));
+
+        assertThat(drawn).contains(SmallCaps.of("current") + " " + SmallCaps.of("none"));
+    }
+
     private String drawn(EditableProperty setting) {
         EditableProperty described =
                 DescribedSetting.all(guiText, List.of(setting)).getFirst();
