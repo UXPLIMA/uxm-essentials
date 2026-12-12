@@ -33,15 +33,19 @@ public enum VillagersMessageKey implements MessageKey {
 
     // Trade manager: the disable-toggle button when the villager IS trading (click disables it).
     VILLAGERS_MANAGER_TRADING_ENABLED("villagers.manager.trading-enabled"),
+    VILLAGERS_MANAGER_TRADING_ENABLED_LORE("villagers.manager.trading-enabled-lore"),
 
     // Trade manager: the disable-toggle button when the villager is NOT trading (click re-enables it).
     VILLAGERS_MANAGER_TRADING_DISABLED("villagers.manager.trading-disabled"),
+    VILLAGERS_MANAGER_TRADING_DISABLED_LORE("villagers.manager.trading-disabled-lore"),
 
     // Trade manager, the per-recipe remove button label.
     VILLAGERS_MANAGER_REMOVE("villagers.manager.remove"),
+    VILLAGERS_MANAGER_REMOVE_LORE("villagers.manager.remove-lore"),
 
     // Trade manager: the info/help item explaining how to edit, add and remove trades.
     VILLAGERS_MANAGER_HELP("villagers.manager.help"),
+    VILLAGERS_MANAGER_HELP_LORE("villagers.manager.help-lore"),
 
     // Trade manager: the /uxmess gui hub tile, which opens the manager for the villager in reach.
     VILLAGERS_MANAGER_HUB_TILE("villagers.manager.hub-tile"),

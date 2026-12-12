@@ -17,11 +17,17 @@ public enum WorldEditorMessageKey implements MessageKey {
     ACCESS_TITLE("world.editor.access-title"),
 
     NAV_RULES("world.editor.nav.rules"),
+
+    NAV_RULES_LORE("world.editor.nav.rules-lore"),
     NAV_GENERATION("world.editor.nav.generation"),
+    NAV_GENERATION_LORE("world.editor.nav.generation-lore"),
     NAV_ACCESS("world.editor.nav.access"),
+    NAV_ACCESS_LORE("world.editor.nav.access-lore"),
     NAV_BACK("world.editor.nav.back"),
     NAV_LOAD("world.editor.nav.load"),
+    NAV_LOAD_LORE("world.editor.nav.load-lore"),
     NAV_UNLOAD("world.editor.nav.unload"),
+    NAV_UNLOAD_LORE("world.editor.nav.unload-lore"),
     NAV_PREV("world.editor.nav.prev"),
     NAV_NEXT("world.editor.nav.next"),
 
