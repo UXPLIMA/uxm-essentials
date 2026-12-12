@@ -18,6 +18,8 @@ public enum GuiMessageKey implements MessageKey {
 
     // the /uxmess gui management hub
     HUB_TITLE("gui.hub.title"),
+    LIST_EMPTY_NAME("gui.list.empty-name"),
+    LIST_EMPTY_LORE("gui.list.empty-lore"),
     HUB_ENTRY_LORE("gui.hub.entry.lore"),
     HUB_EMPTY("gui.hub.empty"),
     HUB_PREV("gui.hub.prev"),
