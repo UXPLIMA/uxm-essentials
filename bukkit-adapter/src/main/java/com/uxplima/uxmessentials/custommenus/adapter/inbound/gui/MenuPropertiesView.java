@@ -23,6 +23,7 @@ import com.uxplima.uxmessentials.custommenus.adapter.MenuEditorService.EditOutco
 import com.uxplima.uxmessentials.custommenus.adapter.inbound.command.OpenCommandSpec;
 import com.uxplima.uxmessentials.custommenus.adapter.spec.MenuEditSession;
 import com.uxplima.uxmessentials.custommenus.domain.CustomMenusMessageKey;
+import com.uxplima.uxmessentials.shared.adapter.inbound.gui.DescribedSetting;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiLayouts;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiText;
 import com.uxplima.uxmessentials.shared.adapter.outbound.BukkitRefs;
@@ -153,9 +154,10 @@ public final class MenuPropertiesView {
                 .guiText(guiText)
                 .layout(layout)
                 .title(this::title)
-                .valueLore(CustomMenusMessageKey.MENU_PROPERTIES_VALUE_LORE.key())
+                // Every property draws its own lore line (DescribedSetting), so the editor's shared one is never read.
+                .valueLore("")
                 .backName(CustomMenusMessageKey.MENU_PROPERTIES_BACK.key())
-                .properties(this::properties)
+                .properties(target -> DescribedSetting.all(guiText, properties(target)))
                 .onBack(player -> backToOverview(player, BukkitRefs.toRef(player)))
                 .onDelete(
                         CustomMenusMessageKey.MENU_PROPERTIES_DELETE.key(),
@@ -432,7 +434,7 @@ public final class MenuPropertiesView {
         return new ActionProperty(
                 CustomMenusMessageKey.MENU_PROPERTIES_GRID.key(),
                 Material.CRAFTING_TABLE,
-                hint(CustomMenusMessageKey.MENU_PROPERTIES_GRID_HINT),
+                MenuPropertiesView::noValue,
                 (player, reopen) -> openGrid.accept(player, target.menuId()));
     }
 
@@ -440,7 +442,7 @@ public final class MenuPropertiesView {
         return new ActionProperty(
                 CustomMenusMessageKey.MENU_PROPERTIES_SAVE.key(),
                 Material.EMERALD,
-                hint(CustomMenusMessageKey.MENU_PROPERTIES_SAVE_HINT),
+                MenuPropertiesView::noValue,
                 (player, reopen) -> saveMenu(player, target, reopen));
     }
 
@@ -541,10 +543,6 @@ public final class MenuPropertiesView {
                 Map.of());
     }
 
-    private Function<Player, String> hint(MessageKey key) {
-        return viewer -> messages.resolve(BukkitRefs.toRef(viewer), key, Map.of());
-    }
-
     private static EntityEditorLayout codeDefault() {
         return new EntityEditorLayout(
                 6,
@@ -595,5 +593,10 @@ public final class MenuPropertiesView {
             Objects.requireNonNull(menuId, "menuId");
             Objects.requireNonNull(session, "session");
         }
+    }
+
+    /** An action button shows no value: the tile's own click line says what a click does. */
+    private static String noValue(Player viewer) {
+        return "";
     }
 }

@@ -89,41 +89,30 @@ public enum CustomMenusMessageKey implements MessageKey {
     /** Title of the per-menu overview panel ({@code {name}{rows}{items}}). */
     MENU_EDITOR_OVERVIEW_TITLE("menu.editor.overview.title"),
 
-    /** The overview panel's value-lore wrapper for each button's hint ({@code {value}}). */
-    MENU_EDITOR_OVERVIEW_VALUE_LORE("menu.editor.overview.value-lore"),
-
     /** Name of the overview panel's back button. */
     MENU_EDITOR_OVERVIEW_BACK("menu.editor.overview.back"),
 
     /** Name of the overview panel's save button. */
     MENU_EDITOR_SAVE("menu.editor.save"),
-
-    /** Hint lore of the overview panel's save button. */
-    MENU_EDITOR_SAVE_HINT("menu.editor.save-hint"),
+    MENU_EDITOR_SAVE_LORE("menu.editor.save-lore"),
 
     /** Name of the overview panel's duplicate button. */
     MENU_EDITOR_DUPLICATE("menu.editor.duplicate"),
-
-    /** Hint lore of the overview panel's duplicate button. */
-    MENU_EDITOR_DUPLICATE_HINT("menu.editor.duplicate-hint"),
+    MENU_EDITOR_DUPLICATE_LORE("menu.editor.duplicate-lore"),
 
     /** Prompt shown when the duplicate button asks for the copy's name ({@code {name}}). */
     MENU_EDITOR_DUPLICATE_PROMPT("menu.editor.duplicate-prompt"),
 
     /** Name of the overview panel's rename button. */
     MENU_EDITOR_RENAME("menu.editor.rename"),
-
-    /** Hint lore of the overview panel's rename button. */
-    MENU_EDITOR_RENAME_HINT("menu.editor.rename-hint"),
+    MENU_EDITOR_RENAME_LORE("menu.editor.rename-lore"),
 
     /** Prompt shown when the rename button asks for the new name ({@code {name}}). */
     MENU_EDITOR_RENAME_PROMPT("menu.editor.rename-prompt"),
 
     /** Name of the overview panel's button that opens the slot-grid canvas. */
     MENU_EDITOR_GRID("menu.editor.grid"),
-
-    /** Hint lore of the overview panel's slot-grid button. */
-    MENU_EDITOR_GRID_HINT("menu.editor.grid-hint"),
+    MENU_EDITOR_GRID_LORE("menu.editor.grid-lore"),
 
     /** Title of the slot-grid canvas ({@code {name}{rows}}). */
     MENU_GRID_TITLE("menu.editor.grid.title"),
@@ -158,23 +147,19 @@ public enum CustomMenusMessageKey implements MessageKey {
     /** Title of the per-item property editor opened from a grid cell ({@code {id}{slot}}). */
     MENU_ITEM_EDITOR_TITLE("menu.item-editor.title"),
 
-    /** The item editor's value-lore wrapper around each property's current value ({@code {value}}). */
-    MENU_ITEM_EDITOR_VALUE_LORE("menu.item-editor.value-lore"),
-
     /** Name of the item editor's back-to-grid button. */
     MENU_ITEM_EDITOR_BACK("menu.item-editor.back"),
 
     /** Label of the item editor's material field. */
     MENU_ITEM_EDITOR_MATERIAL("menu.item-editor.material"),
+    MENU_ITEM_EDITOR_MATERIAL_LORE("menu.item-editor.material-lore"),
 
     /** Anvil prompt shown when the material field asks for a material token. */
     MENU_ITEM_EDITOR_MATERIAL_PROMPT("menu.item-editor.material-prompt"),
 
     /** Label of the item editor's capture-from-hand button. */
     MENU_ITEM_EDITOR_CAPTURE("menu.item-editor.capture"),
-
-    /** Hint lore of the capture-from-hand button. */
-    MENU_ITEM_EDITOR_CAPTURE_HINT("menu.item-editor.capture-hint"),
+    MENU_ITEM_EDITOR_CAPTURE_LORE("menu.item-editor.capture-lore"),
 
     /** Feedback that the held item was captured into the material field. */
     MENU_ITEM_EDITOR_CAPTURED("menu.item-editor.captured"),
@@ -184,18 +169,18 @@ public enum CustomMenusMessageKey implements MessageKey {
 
     /** Label of the item editor's remove-from-the-menu button. */
     MENU_ITEM_EDITOR_REMOVE("menu.item-editor.remove"),
-
-    /** Hint lore of the remove-from-the-menu button. */
-    MENU_ITEM_EDITOR_REMOVE_HINT("menu.item-editor.remove-hint"),
+    MENU_ITEM_EDITOR_REMOVE_LORE("menu.item-editor.remove-lore"),
 
     /** Label of the item editor's name field. */
     MENU_ITEM_EDITOR_NAME("menu.item-editor.name"),
+    MENU_ITEM_EDITOR_NAME_LORE("menu.item-editor.name-lore"),
 
     /** Anvil prompt shown when the name field asks for a display name. */
     MENU_ITEM_EDITOR_NAME_PROMPT("menu.item-editor.name-prompt"),
 
     /** Label of the item editor's lore-lines list field. */
     MENU_ITEM_EDITOR_LORE("menu.item-editor.lore"),
+    MENU_ITEM_EDITOR_LORE_LORE("menu.item-editor.lore-lore"),
 
     /** Title of the lore-lines sub-menu. */
     MENU_ITEM_EDITOR_LORE_TITLE("menu.item-editor.lore.title"),
@@ -223,31 +208,39 @@ public enum CustomMenusMessageKey implements MessageKey {
 
     /** Label of the item editor's slot-assignment field. */
     MENU_ITEM_EDITOR_SLOTS("menu.item-editor.slots"),
+    MENU_ITEM_EDITOR_SLOTS_LORE("menu.item-editor.slots-lore"),
 
     /** Anvil prompt shown when the slot field asks for slot tokens (e.g. {@code 0-2,8}). */
     MENU_ITEM_EDITOR_SLOTS_PROMPT("menu.item-editor.slots-prompt"),
 
     /** Label of the item editor's stack-amount field. */
     MENU_ITEM_EDITOR_AMOUNT("menu.item-editor.amount"),
+    MENU_ITEM_EDITOR_AMOUNT_LORE("menu.item-editor.amount-lore"),
 
     /** Label of the item editor's priority field. */
     MENU_ITEM_EDITOR_PRIORITY("menu.item-editor.priority"),
+    MENU_ITEM_EDITOR_PRIORITY_LORE("menu.item-editor.priority-lore"),
 
     /** Label of the item editor's custom-model-data field. */
     MENU_ITEM_EDITOR_MODEL_DATA("menu.item-editor.model-data"),
+    MENU_ITEM_EDITOR_MODEL_DATA_LORE("menu.item-editor.model-data-lore"),
 
     /** Label of the item editor's glow toggle. */
     MENU_ITEM_EDITOR_GLOW("menu.item-editor.glow"),
+    MENU_ITEM_EDITOR_GLOW_LORE("menu.item-editor.glow-lore"),
 
     /** Label of the item editor's lore-mode selector. */
     MENU_ITEM_EDITOR_LORE_MODE("menu.item-editor.lore-mode"),
+    MENU_ITEM_EDITOR_LORE_MODE_LORE("menu.item-editor.lore-mode-lore"),
 
     /** Title of the lore-mode selector sub-menu. */
     MENU_ITEM_EDITOR_SELECT_LORE_MODE("menu.item-editor.select-lore-mode"),
 
     /** Label of the item editor's pagination-type selector. */
     MENU_ITEM_EDITOR_TYPE("menu.item-editor.type"),
+    MENU_ITEM_EDITOR_TYPE_LORE("menu.item-editor.type-lore"),
     MENU_ITEM_EDITOR_TO_PAGE("menu.item-editor.to-page"),
+    MENU_ITEM_EDITOR_TO_PAGE_LORE("menu.item-editor.to-page-lore"),
 
     /** Title of the pagination-type selector sub-menu. */
     MENU_ITEM_EDITOR_SELECT_TYPE("menu.item-editor.select-type"),
@@ -260,12 +253,15 @@ public enum CustomMenusMessageKey implements MessageKey {
 
     /** Label of the hide-enchantments flag toggle. */
     MENU_ITEM_EDITOR_FLAG_HIDE_ENCHANTS("menu.item-editor.flag.hide-enchants"),
+    MENU_ITEM_EDITOR_FLAG_HIDE_ENCHANTS_LORE("menu.item-editor.flag.hide-enchants-lore"),
 
     /** Label of the hide-attributes flag toggle. */
     MENU_ITEM_EDITOR_FLAG_HIDE_ATTRIBUTES("menu.item-editor.flag.hide-attributes"),
+    MENU_ITEM_EDITOR_FLAG_HIDE_ATTRIBUTES_LORE("menu.item-editor.flag.hide-attributes-lore"),
 
     /** Label of the hide-unbreakable flag toggle. */
     MENU_ITEM_EDITOR_FLAG_HIDE_UNBREAKABLE("menu.item-editor.flag.hide-unbreakable"),
+    MENU_ITEM_EDITOR_FLAG_HIDE_UNBREAKABLE_LORE("menu.item-editor.flag.hide-unbreakable-lore"),
 
     /**
      * Label of the toggle that decides whether the client may write its own tooltip lines under the item's lore.
@@ -273,24 +269,31 @@ public enum CustomMenusMessageKey implements MessageKey {
      * the components the client has gained since (dyed colour, equippable, trim, firework, tool, and the rest).
      */
     MENU_ITEM_EDITOR_HIDE_VANILLA_TOOLTIP("menu.item-editor.hide-vanilla-tooltip"),
+    MENU_ITEM_EDITOR_HIDE_VANILLA_TOOLTIP_LORE("menu.item-editor.hide-vanilla-tooltip-lore"),
 
     /** Label of the hide-dye flag toggle. */
     MENU_ITEM_EDITOR_FLAG_HIDE_DYE("menu.item-editor.flag.hide-dye"),
+    MENU_ITEM_EDITOR_FLAG_HIDE_DYE_LORE("menu.item-editor.flag.hide-dye-lore"),
 
     /** Label of the hide-armor-trim flag toggle. */
     MENU_ITEM_EDITOR_FLAG_HIDE_ARMOR_TRIM("menu.item-editor.flag.hide-armor-trim"),
+    MENU_ITEM_EDITOR_FLAG_HIDE_ARMOR_TRIM_LORE("menu.item-editor.flag.hide-armor-trim-lore"),
 
     /** Label of the hide-can-destroy flag toggle. */
     MENU_ITEM_EDITOR_FLAG_HIDE_DESTROYS("menu.item-editor.flag.hide-destroys"),
+    MENU_ITEM_EDITOR_FLAG_HIDE_DESTROYS_LORE("menu.item-editor.flag.hide-destroys-lore"),
 
     /** Label of the hide-can-place-on flag toggle. */
     MENU_ITEM_EDITOR_FLAG_HIDE_PLACED_ON("menu.item-editor.flag.hide-placed-on"),
+    MENU_ITEM_EDITOR_FLAG_HIDE_PLACED_ON_LORE("menu.item-editor.flag.hide-placed-on-lore"),
 
     /** Label of the item editor's click-actions row (opens the per-gesture action editor). */
     MENU_ACTION_EDITOR_CLICK_ACTIONS("menu.action-editor.click-actions"),
+    MENU_ACTION_EDITOR_CLICK_ACTIONS_LORE("menu.action-editor.click-actions-lore"),
 
     /** Label of the item editor's requirements row (opens the view-requirement editor). */
     MENU_ACTION_EDITOR_REQUIREMENTS("menu.action-editor.requirements"),
+    MENU_ACTION_EDITOR_REQUIREMENTS_LORE("menu.action-editor.requirements-lore"),
 
     /** Title of the gesture-list picker the click-actions row opens. */
     MENU_ACTION_EDITOR_GESTURE_TITLE("menu.action-editor.gesture-title"),
@@ -333,15 +336,18 @@ public enum CustomMenusMessageKey implements MessageKey {
 
     /** Label of the requirement editor's conditions row (opens the condition ref-list). */
     MENU_ACTION_EDITOR_CONDITIONS("menu.action-editor.conditions"),
+    MENU_ACTION_EDITOR_CONDITIONS_LORE("menu.action-editor.conditions-lore"),
 
     /** Title of the view condition ref-list. */
     MENU_ACTION_EDITOR_CONDITIONS_TITLE("menu.action-editor.conditions-title"),
 
     /** Label of the requirement editor's minimum stepper. */
     MENU_ACTION_EDITOR_MINIMUM("menu.action-editor.minimum"),
+    MENU_ACTION_EDITOR_MINIMUM_LORE("menu.action-editor.minimum-lore"),
 
     /** Label of the requirement editor's deny-actions row (opens the deny ref-list). */
     MENU_ACTION_EDITOR_DENY("menu.action-editor.deny"),
+    MENU_ACTION_EDITOR_DENY_LORE("menu.action-editor.deny-lore"),
 
     /** Title of the view deny-action ref-list. */
     MENU_ACTION_EDITOR_DENY_TITLE("menu.action-editor.deny-title"),
@@ -375,15 +381,10 @@ public enum CustomMenusMessageKey implements MessageKey {
 
     /** Name of the overview panel's button that opens the menu-property editor. */
     MENU_EDITOR_PROPERTIES("menu.editor.properties"),
-
-    /** Hint lore of the overview panel's menu-property button. */
-    MENU_EDITOR_PROPERTIES_HINT("menu.editor.properties-hint"),
+    MENU_EDITOR_PROPERTIES_LORE("menu.editor.properties-lore"),
 
     /** Title of the menu-property editor ({@code {name}}). */
     MENU_PROPERTIES_TITLE("menu.properties.title"),
-
-    /** The menu-property editor's value-lore wrapper around each property's current value ({@code {value}}). */
-    MENU_PROPERTIES_VALUE_LORE("menu.properties.value-lore"),
 
     /** Name of the menu-property editor's back button. */
     MENU_PROPERTIES_BACK("menu.properties.back"),
@@ -396,27 +397,33 @@ public enum CustomMenusMessageKey implements MessageKey {
 
     /** Label of the menu-property editor's title field. */
     MENU_PROPERTIES_TITLE_FIELD("menu.properties.title-field"),
+    MENU_PROPERTIES_TITLE_FIELD_LORE("menu.properties.title-field-lore"),
 
     /** Anvil prompt shown when the title field asks for a new menu title. */
     MENU_PROPERTIES_TITLE_PROMPT("menu.properties.title-prompt"),
 
     /** Label of the menu-property editor's row-count field. */
     MENU_PROPERTIES_ROWS("menu.properties.rows"),
+    MENU_PROPERTIES_ROWS_LORE("menu.properties.rows-lore"),
 
     /** Label of the menu-property editor's inventory-type selector. */
     MENU_PROPERTIES_INVENTORY_TYPE("menu.properties.inventory-type"),
+    MENU_PROPERTIES_INVENTORY_TYPE_LORE("menu.properties.inventory-type-lore"),
 
     /** Title of the inventory-type selector sub-menu. */
     MENU_PROPERTIES_SELECT_INVENTORY_TYPE("menu.properties.select-inventory-type"),
 
     /** Label of the menu-property editor's click-cooldown field (milliseconds). */
     MENU_PROPERTIES_CLICK_COOLDOWN("menu.properties.click-cooldown"),
+    MENU_PROPERTIES_CLICK_COOLDOWN_LORE("menu.properties.click-cooldown-lore"),
 
     /** Label of the menu-property editor's chest-only toggle. */
     MENU_PROPERTIES_CHEST_ONLY("menu.properties.chest-only"),
+    MENU_PROPERTIES_CHEST_ONLY_LORE("menu.properties.chest-only-lore"),
 
     /** Label of the menu-property editor's bottom-inventory toggle. */
     MENU_PROPERTIES_BOTTOM_INVENTORY("menu.properties.bottom-inventory"),
+    MENU_PROPERTIES_BOTTOM_INVENTORY_LORE("menu.properties.bottom-inventory-lore"),
 
     /** Value lore of a menu-property field the bottom canvas has locked: the value ({@code {value}}) and the reason. */
     MENU_PROPERTIES_BOTTOM_LOCKED("menu.properties.bottom-locked"),
@@ -429,42 +436,44 @@ public enum CustomMenusMessageKey implements MessageKey {
 
     /** Label of the menu-property editor's open-requirement row (opens the condition ref-list). */
     MENU_PROPERTIES_OPEN_REQUIREMENT("menu.properties.open-requirement"),
+    MENU_PROPERTIES_OPEN_REQUIREMENT_LORE("menu.properties.open-requirement-lore"),
 
     /** Title of the open-requirement condition ref-list. */
     MENU_PROPERTIES_OPEN_REQUIREMENT_TITLE("menu.properties.open-requirement-title"),
 
     /** Label of the menu-property editor's open-actions row (opens the action ref-list). */
     MENU_PROPERTIES_OPEN_ACTIONS("menu.properties.open-actions"),
+    MENU_PROPERTIES_OPEN_ACTIONS_LORE("menu.properties.open-actions-lore"),
 
     /** Title of the open-actions ref-list. */
     MENU_PROPERTIES_OPEN_ACTIONS_TITLE("menu.properties.open-actions-title"),
 
     /** Label of the menu-property editor's close-actions row (opens the action ref-list). */
     MENU_PROPERTIES_CLOSE_ACTIONS("menu.properties.close-actions"),
+    MENU_PROPERTIES_CLOSE_ACTIONS_LORE("menu.properties.close-actions-lore"),
 
     /** Title of the close-actions ref-list. */
     MENU_PROPERTIES_CLOSE_ACTIONS_TITLE("menu.properties.close-actions-title"),
 
     /** Label of the menu-property editor's refresh-enabled toggle. */
     MENU_PROPERTIES_REFRESH("menu.properties.refresh"),
+    MENU_PROPERTIES_REFRESH_LORE("menu.properties.refresh-lore"),
 
     /** Label of the menu-property editor's refresh-interval field (ticks). */
     MENU_PROPERTIES_REFRESH_INTERVAL("menu.properties.refresh-interval"),
+    MENU_PROPERTIES_REFRESH_INTERVAL_LORE("menu.properties.refresh-interval-lore"),
 
     /** Label of the menu-property editor's open-command row (opens the command-block sub-editor). */
     MENU_PROPERTIES_OPEN_COMMAND("menu.properties.open-command"),
+    MENU_PROPERTIES_OPEN_COMMAND_LORE("menu.properties.open-command-lore"),
 
     /** Label of the menu-property editor's slot-grid button. */
     MENU_PROPERTIES_GRID("menu.properties.grid"),
-
-    /** Hint lore of the menu-property editor's slot-grid button. */
-    MENU_PROPERTIES_GRID_HINT("menu.properties.grid-hint"),
+    MENU_PROPERTIES_GRID_LORE("menu.properties.grid-lore"),
 
     /** Label of the menu-property editor's save button. */
     MENU_PROPERTIES_SAVE("menu.properties.save"),
-
-    /** Hint lore of the menu-property editor's save button. */
-    MENU_PROPERTIES_SAVE_HINT("menu.properties.save-hint"),
+    MENU_PROPERTIES_SAVE_LORE("menu.properties.save-lore"),
 
     /** Name of the menu-property editor's delete button. */
     MENU_PROPERTIES_DELETE("menu.properties.delete"),
@@ -480,15 +489,18 @@ public enum CustomMenusMessageKey implements MessageKey {
 
     /** Label of the command sub-editor's enabled toggle (adds a command block, or clears it). */
     MENU_COMMAND_ENABLED("menu.command.enabled"),
+    MENU_COMMAND_ENABLED_LORE("menu.command.enabled-lore"),
 
     /** Label of the command sub-editor's command-name field. */
     MENU_COMMAND_NAME("menu.command.name"),
+    MENU_COMMAND_NAME_LORE("menu.command.name-lore"),
 
     /** Anvil prompt shown when the command-name field asks for a command word. */
     MENU_COMMAND_NAME_PROMPT("menu.command.name-prompt"),
 
     /** Label of the command sub-editor's aliases list field. */
     MENU_COMMAND_ALIASES("menu.command.aliases"),
+    MENU_COMMAND_ALIASES_LORE("menu.command.aliases-lore"),
 
     /** Title of the command aliases sub-menu. */
     MENU_COMMAND_ALIASES_TITLE("menu.command.aliases.title"),
@@ -516,21 +528,25 @@ public enum CustomMenusMessageKey implements MessageKey {
 
     /** Label of the command sub-editor's permission field. */
     MENU_COMMAND_PERMISSION("menu.command.permission"),
+    MENU_COMMAND_PERMISSION_LORE("menu.command.permission-lore"),
 
     /** Anvil prompt shown when the permission field asks for a node. */
     MENU_COMMAND_PERMISSION_PROMPT("menu.command.permission-prompt"),
 
     /** Label of the command sub-editor's deny-message field. */
     MENU_COMMAND_DENY_MESSAGE("menu.command.deny-message"),
+    MENU_COMMAND_DENY_MESSAGE_LORE("menu.command.deny-message-lore"),
 
     /** Anvil prompt shown when the deny-message field asks for a line. */
     MENU_COMMAND_DENY_MESSAGE_PROMPT("menu.command.deny-message-prompt"),
 
     /** Label of the command sub-editor's console-allowed toggle. */
     MENU_COMMAND_CONSOLE("menu.command.console"),
+    MENU_COMMAND_CONSOLE_LORE("menu.command.console-lore"),
 
     /** Label of the command sub-editor's usage field. */
     MENU_COMMAND_USAGE("menu.command.usage"),
+    MENU_COMMAND_USAGE_LORE("menu.command.usage-lore"),
 
     /** Anvil prompt shown when the usage field asks for a usage line. */
     MENU_COMMAND_USAGE_PROMPT("menu.command.usage-prompt"),

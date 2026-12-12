@@ -9,7 +9,6 @@ import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
-import java.util.function.Function;
 import java.util.function.Supplier;
 
 import org.bukkit.Material;
@@ -21,6 +20,7 @@ import net.kyori.adventure.text.Component;
 import com.google.common.base.Splitter;
 import com.uxplima.uxmessentials.custommenus.adapter.spec.MenuEditSession;
 import com.uxplima.uxmessentials.custommenus.domain.CustomMenusMessageKey;
+import com.uxplima.uxmessentials.shared.adapter.inbound.gui.DescribedSetting;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiLayouts;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiText;
 import com.uxplima.uxmessentials.shared.adapter.outbound.BukkitRefs;
@@ -172,9 +172,10 @@ public final class MenuItemEditorView {
                 .guiText(guiText)
                 .layout(layout)
                 .title(this::title)
-                .valueLore(CustomMenusMessageKey.MENU_ITEM_EDITOR_VALUE_LORE.key())
+                // Every property draws its own lore line (DescribedSetting), so the editor's shared one is never read.
+                .valueLore("")
                 .backName(CustomMenusMessageKey.MENU_ITEM_EDITOR_BACK.key())
-                .properties(this::properties)
+                .properties(target -> DescribedSetting.all(guiText, properties(target)))
                 .onBack(player -> onBackToGrid.accept(player, BukkitRefs.toRef(player)))
                 .build();
     }
@@ -249,7 +250,7 @@ public final class MenuItemEditorView {
         return new ActionProperty(
                 CustomMenusMessageKey.MENU_ITEM_EDITOR_REMOVE.key(),
                 Material.LAVA_BUCKET,
-                hint(CustomMenusMessageKey.MENU_ITEM_EDITOR_REMOVE_HINT),
+                MenuItemEditorView::noValue,
                 (player, reopen) -> confirmRemove(player, target, reopen));
     }
 
@@ -293,7 +294,7 @@ public final class MenuItemEditorView {
         return new ActionProperty(
                 CustomMenusMessageKey.MENU_ITEM_EDITOR_CAPTURE.key(),
                 Material.CHEST,
-                hint(CustomMenusMessageKey.MENU_ITEM_EDITOR_CAPTURE_HINT),
+                MenuItemEditorView::noValue,
                 (player, reopen) -> capture(player, target, reopen));
     }
 
@@ -550,10 +551,6 @@ public final class MenuItemEditorView {
                 Map.of());
     }
 
-    private Function<Player, String> hint(MessageKey key) {
-        return viewer -> messages.resolve(BukkitRefs.toRef(viewer), key, Map.of());
-    }
-
     /** Whether a typed line means "clear back to the base icon's own name", a dash, {@code none}, {@code clear}, or blank. */
     private static boolean clearToken(String raw) {
         String value = raw.strip();
@@ -597,5 +594,10 @@ public final class MenuItemEditorView {
             Objects.requireNonNull(session, "session");
             Objects.requireNonNull(itemId, "itemId");
         }
+    }
+
+    /** An action button shows no value: the tile's own click line says what a click does. */
+    private static String noValue(Player viewer) {
+        return "";
     }
 }

@@ -20,6 +20,7 @@ import net.kyori.adventure.text.Component;
 import com.uxplima.uxmessentials.custommenus.adapter.inbound.command.OpenCommandSpec;
 import com.uxplima.uxmessentials.custommenus.adapter.spec.MenuEditSession;
 import com.uxplima.uxmessentials.custommenus.domain.CustomMenusMessageKey;
+import com.uxplima.uxmessentials.shared.adapter.inbound.gui.DescribedSetting;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiLayouts;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiText;
 import com.uxplima.uxmessentials.shared.adapter.outbound.BukkitRefs;
@@ -106,9 +107,10 @@ public final class MenuCommandEditorView {
                 .guiText(guiText)
                 .layout(layout)
                 .title(this::title)
-                .valueLore(CustomMenusMessageKey.MENU_PROPERTIES_VALUE_LORE.key())
+                // Every property draws its own lore line (DescribedSetting), so the editor's shared one is never read.
+                .valueLore("")
                 .backName(CustomMenusMessageKey.MENU_COMMAND_BACK.key())
-                .properties(this::properties)
+                .properties(target -> DescribedSetting.all(guiText, properties(target)))
                 .onBack(player -> onBack.accept(player, BukkitRefs.toRef(player)))
                 .build();
     }

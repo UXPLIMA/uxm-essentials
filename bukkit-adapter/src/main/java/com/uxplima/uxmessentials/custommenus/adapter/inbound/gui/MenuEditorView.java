@@ -18,13 +18,13 @@ import com.uxplima.uxmessentials.custommenus.adapter.MenuEditLocks;
 import com.uxplima.uxmessentials.custommenus.adapter.MenuEditorService;
 import com.uxplima.uxmessentials.custommenus.adapter.MenuEditorService.EditOutcome;
 import com.uxplima.uxmessentials.custommenus.domain.CustomMenusMessageKey;
+import com.uxplima.uxmessentials.shared.adapter.inbound.gui.DescribedSetting;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.EntityListLayout;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.EntityListView;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiLayouts;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiText;
 import com.uxplima.uxmessentials.shared.adapter.outbound.BukkitRefs;
 import com.uxplima.uxmessentials.shared.adapter.outbound.style.Tiles;
-import com.uxplima.uxmessentials.shared.application.port.Messages;
 import com.uxplima.uxmessentials.shared.application.port.Scheduler;
 import com.uxplima.uxmessentials.shared.domain.PlayerRef;
 import com.uxplima.uxmessentials.shared.domain.message.MessageKey;
@@ -75,7 +75,6 @@ public final class MenuEditorView {
 
     private final GuiText guiText;
     private final Scheduler scheduler;
-    private final Messages messages;
     private final MenuEditorService service;
     private final MenuEditLocks locks;
     private final Function<String, Optional<MenuSpec>> specOf;
@@ -89,7 +88,6 @@ public final class MenuEditorView {
             Menus menus,
             GuiText guiText,
             Scheduler scheduler,
-            Messages messages,
             MenuEditorService service,
             MenuEditLocks locks,
             Supplier<List<String>> menuNames,
@@ -101,7 +99,6 @@ public final class MenuEditorView {
         Objects.requireNonNull(menus, "menus");
         this.guiText = Objects.requireNonNull(guiText, "guiText");
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
-        this.messages = Objects.requireNonNull(messages, "messages");
         this.service = Objects.requireNonNull(service, "service");
         this.locks = Objects.requireNonNull(locks, "locks");
         Objects.requireNonNull(menuNames, "menuNames");
@@ -120,9 +117,10 @@ public final class MenuEditorView {
                 .guiText(guiText)
                 .layout(overviewLayout)
                 .title((viewer, id) -> overviewTitle(BukkitRefs.toRef(viewer), id))
-                .valueLore(CustomMenusMessageKey.MENU_EDITOR_OVERVIEW_VALUE_LORE.key())
+                // Every property draws its own lore line (DescribedSetting), so the editor's shared one is never read.
+                .valueLore("")
                 .backName(CustomMenusMessageKey.MENU_EDITOR_OVERVIEW_BACK.key())
-                .properties(this::overviewProperties)
+                .properties(id -> DescribedSetting.all(guiText, overviewProperties(id)))
                 // Routed through a method rather than a field-touching lambda: the list field is assigned after this
                 // builder, so the back handler reads it at click time, not at construction.
                 .onBack(player -> openList(player, BukkitRefs.toRef(player)))
@@ -252,7 +250,7 @@ public final class MenuEditorView {
         return new ActionProperty(
                 CustomMenusMessageKey.MENU_EDITOR_SAVE.key(),
                 Material.EMERALD,
-                hint(CustomMenusMessageKey.MENU_EDITOR_SAVE_HINT),
+                MenuEditorView::noValue,
                 (player, reopen) -> saveMenu(player, id, reopen));
     }
 
@@ -260,7 +258,7 @@ public final class MenuEditorView {
         return new ActionProperty(
                 CustomMenusMessageKey.MENU_EDITOR_DUPLICATE.key(),
                 Material.BOOK,
-                hint(CustomMenusMessageKey.MENU_EDITOR_DUPLICATE_HINT),
+                MenuEditorView::noValue,
                 (player, reopen) -> promptDuplicate(player, id, reopen));
     }
 
@@ -268,7 +266,7 @@ public final class MenuEditorView {
         return new ActionProperty(
                 CustomMenusMessageKey.MENU_EDITOR_RENAME.key(),
                 Material.NAME_TAG,
-                hint(CustomMenusMessageKey.MENU_EDITOR_RENAME_HINT),
+                MenuEditorView::noValue,
                 (player, reopen) -> promptRename(player, id, reopen));
     }
 
@@ -277,7 +275,7 @@ public final class MenuEditorView {
         return new ActionProperty(
                 CustomMenusMessageKey.MENU_EDITOR_GRID.key(),
                 Material.CRAFTING_TABLE,
-                hint(CustomMenusMessageKey.MENU_EDITOR_GRID_HINT),
+                MenuEditorView::noValue,
                 (player, reopen) -> openGrid.accept(player, id));
     }
 
@@ -286,7 +284,7 @@ public final class MenuEditorView {
         return new ActionProperty(
                 CustomMenusMessageKey.MENU_EDITOR_PROPERTIES.key(),
                 Material.COMPARATOR,
-                hint(CustomMenusMessageKey.MENU_EDITOR_PROPERTIES_HINT),
+                MenuEditorView::noValue,
                 (player, reopen) -> openProperties.accept(player, id));
     }
 
@@ -390,11 +388,6 @@ public final class MenuEditorView {
         };
     }
 
-    /** A fixed value-hint resolved in the viewer's locale: an action button's lore is not an editable value. */
-    private Function<Player, String> hint(MessageKey key) {
-        return viewer -> messages.resolve(BukkitRefs.toRef(viewer), key, Map.of());
-    }
-
     private static Map<String, String> id(String id) {
         return Map.of("name", id);
     }
@@ -402,5 +395,10 @@ public final class MenuEditorView {
     /** The menu's title reduced to plain text (MiniMessage tags stripped), or empty when the menu is not registered. */
     private static String plainTitle(@org.jspecify.annotations.Nullable MenuSpec spec) {
         return spec == null ? "" : MiniMessage.miniMessage().stripTags(spec.title());
+    }
+
+    /** An action button shows no value: the tile's own click line says what a click does. */
+    private static String noValue(Player viewer) {
+        return "";
     }
 }
