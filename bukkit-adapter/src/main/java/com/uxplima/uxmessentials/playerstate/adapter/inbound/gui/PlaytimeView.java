@@ -9,6 +9,7 @@ import org.bukkit.entity.Player;
 
 import com.uxplima.uxmessentials.playerstate.application.ShowPlaytime;
 import com.uxplima.uxmessentials.playerstate.domain.PlayerstateMessageKey;
+import com.uxplima.uxmessentials.shared.adapter.inbound.gui.EditorLayoutDefaults;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiLayouts;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiText;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.SettingsPanelView;
@@ -72,7 +73,7 @@ public final class PlaytimeView {
         Objects.requireNonNull(guiLayouts, "guiLayouts");
         // A 3-row panel (slots 0..26): the five breakdown rows sit in the middle band, the close button last.
         this.layout = guiLayouts.loadEntityEditor(
-                MODULE, PANEL_LAYOUT, EntityEditorLayout.codeDefault(List.of(10, 12, 14, 16, 22), 26));
+                MODULE, PANEL_LAYOUT, EditorLayoutDefaults.backOnly(List.of(10, 12, 14, 16, 22), 26));
     }
 
     /**

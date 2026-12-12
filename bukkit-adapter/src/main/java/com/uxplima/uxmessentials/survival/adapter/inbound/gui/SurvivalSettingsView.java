@@ -11,6 +11,7 @@ import org.bukkit.Material;
 import org.bukkit.Server;
 import org.bukkit.entity.Player;
 
+import com.uxplima.uxmessentials.shared.adapter.inbound.gui.EditorLayoutDefaults;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiLayouts;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiText;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.SettingsPanelView;
@@ -78,7 +79,7 @@ public final class SurvivalSettingsView {
         Objects.requireNonNull(toggles, "toggles");
         this.mechanics = mechanics(Objects.requireNonNull(config, "config"), toggles);
         EntityEditorLayout layout =
-                guiLayouts.loadEntityEditor(MODULE, LAYOUT, EntityEditorLayout.codeDefault(SLOTS, 22));
+                guiLayouts.loadEntityEditor(MODULE, LAYOUT, EditorLayoutDefaults.backOnly(SLOTS, 22));
         this.panel = SettingsPanelView.builder()
                 .guiText(guiText)
                 .menus(menus)

@@ -12,6 +12,7 @@ import com.uxplima.uxmessentials.messaging.application.port.MessageToggleStore;
 import com.uxplima.uxmessentials.messaging.application.port.SocialSpyStore;
 import com.uxplima.uxmessentials.messaging.domain.MessagingMessageKey;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.DescribedSetting;
+import com.uxplima.uxmessentials.shared.adapter.inbound.gui.EditorLayoutDefaults;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiLayouts;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiText;
 import com.uxplima.uxmessentials.shared.adapter.outbound.BukkitRefs;
@@ -80,7 +81,7 @@ public final class MessagingSettingsView {
         this.socialSpy = Objects.requireNonNull(socialSpy, "socialSpy");
         this.permissions = Objects.requireNonNull(permissions, "permissions");
         this.menus = Objects.requireNonNull(menus, "menus");
-        this.layout = guiLayouts.loadEntityEditor(MODULE, LAYOUT, EntityEditorLayout.codeDefault(List.of(11, 15), 22));
+        this.layout = guiLayouts.loadEntityEditor(MODULE, LAYOUT, EditorLayoutDefaults.backOnly(List.of(11, 15), 22));
         this.spec = buildSpec();
     }
 
