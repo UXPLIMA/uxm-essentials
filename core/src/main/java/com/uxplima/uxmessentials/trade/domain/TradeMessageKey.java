@@ -30,7 +30,9 @@ public enum TradeMessageKey implements MessageKey {
     // Trade window, the dual-inventory GUI: its title and the confirm/status control items.
     TRADE_WINDOW_TITLE("trade.window.title"),
     TRADE_WINDOW_CONFIRM("trade.window.confirm"),
+    TRADE_WINDOW_CONFIRM_LORE("trade.window.confirm-lore"),
     TRADE_WINDOW_CONFIRMED("trade.window.confirmed"),
+    TRADE_WINDOW_CONFIRMED_LORE("trade.window.confirmed-lore"),
     TRADE_WINDOW_PARTNER_WAITING("trade.window.partner-waiting"),
     TRADE_WINDOW_PARTNER_CONFIRMED("trade.window.partner-confirmed"),
 

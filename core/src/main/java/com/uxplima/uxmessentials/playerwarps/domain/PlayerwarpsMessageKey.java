@@ -137,6 +137,7 @@ public enum PlayerwarpsMessageKey implements MessageKey {
     PWARP_GUI_LIST_PREV("pwarp.gui.list.prev"),
     PWARP_GUI_LIST_NEXT("pwarp.gui.list.next"),
     PWARP_GUI_LIST_CREATE("pwarp.gui.list.create"),
+    PWARP_GUI_LIST_CREATE_LORE("pwarp.gui.list.create-lore"),
     PWARP_GUI_LIST_CREATE_PROMPT("pwarp.gui.list.create-prompt"),
 
     // browse menu. The paged public browse (opened by bare /pwarp), one card per public warp read a page at a time
@@ -198,7 +199,6 @@ public enum PlayerwarpsMessageKey implements MessageKey {
     PWARP_GUI_VIEW_UNFAVOURITE_LORE("pwarp.gui.view.unfavourite-lore"),
     PWARP_GUI_VIEW_RATE_LORE("pwarp.gui.view.rate-lore"),
     PWARP_GUI_VIEW_MANAGE_LORE("pwarp.gui.view.manage-lore"),
-    PWARP_GUI_VIEW_BACK_LORE("pwarp.gui.view.back-lore"),
 
     // five-star rating menu (pwarp-rate). Reached from the detail panel's rate button
     PWARP_GUI_RATE_TITLE("pwarp.gui.rate.title"),
@@ -213,7 +213,6 @@ public enum PlayerwarpsMessageKey implements MessageKey {
     PWARP_GUI_RATE_STAR_3_LORE("pwarp.gui.rate.star-3-lore"),
     PWARP_GUI_RATE_STAR_4_LORE("pwarp.gui.rate.star-4-lore"),
     PWARP_GUI_RATE_STAR_5_LORE("pwarp.gui.rate.star-5-lore"),
-    PWARP_GUI_RATE_BACK_LORE("pwarp.gui.rate.back-lore"),
 
     // capability-gated single-warp management panel (pwarp-manage), opened from the detail panel's manage button. Each
     // button is view-gated by the viewer's WarpRole capability and drives one use case; the info tile reflects

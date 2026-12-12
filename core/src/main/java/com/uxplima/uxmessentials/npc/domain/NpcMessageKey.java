@@ -147,6 +147,7 @@ public enum NpcMessageKey implements MessageKey {
     NPC_GUI_LIST_PREV("npc.gui.list.prev"),
     NPC_GUI_LIST_NEXT("npc.gui.list.next"),
     NPC_GUI_LIST_CREATE("npc.gui.list.create"),
+    NPC_GUI_LIST_CREATE_LORE("npc.gui.list.create-lore"),
     NPC_GUI_LIST_CREATE_PROMPT("npc.gui.list.create-prompt"),
 
     // management GUI, editor shell

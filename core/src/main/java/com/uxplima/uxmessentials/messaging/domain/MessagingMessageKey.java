@@ -85,6 +85,7 @@ public enum MessagingMessageKey implements MessageKey {
     GUI_IGNORE_ENTRY_NAME("messaging.gui.ignore.entry-name"),
     GUI_IGNORE_ENTRY_LORE("messaging.gui.ignore.entry-lore"),
     GUI_IGNORE_ADD("messaging.gui.ignore.add"),
+    GUI_IGNORE_ADD_LORE("messaging.gui.ignore.add-lore"),
     GUI_IGNORE_ADD_PROMPT("messaging.gui.ignore.add-prompt"),
 
     // management GUIs, /mail mailbox
@@ -96,6 +97,7 @@ public enum MessagingMessageKey implements MessageKey {
     GUI_MAIL_ENTRY_NAME("messaging.gui.mail.entry-name"),
     GUI_MAIL_ENTRY_LORE("messaging.gui.mail.entry-lore"),
     GUI_MAIL_CLEAR("messaging.gui.mail.clear"),
+    GUI_MAIL_CLEAR_LORE("messaging.gui.mail.clear-lore"),
     GUI_MAIL_CLEAR_CONFIRM("messaging.gui.mail.clear-confirm"),
     GUI_MAIL_DETAIL_TITLE("messaging.gui.mail.detail-title"),
     GUI_MAIL_DETAIL_NAME("messaging.gui.mail.detail-name"),

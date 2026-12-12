@@ -145,6 +145,7 @@ public enum HologramsMessageKey implements MessageKey {
     HOLOGRAM_GUI_LIST_PREV("hologram.gui.list.prev"),
     HOLOGRAM_GUI_LIST_NEXT("hologram.gui.list.next"),
     HOLOGRAM_GUI_LIST_CREATE("hologram.gui.list.create"),
+    HOLOGRAM_GUI_LIST_CREATE_LORE("hologram.gui.list.create-lore"),
     HOLOGRAM_GUI_LIST_CREATE_PROMPT("hologram.gui.list.create-prompt"),
 
     // management GUI, the per-hologram editor frame
