@@ -21,6 +21,37 @@ public enum GuiMessageKey implements MessageKey {
     LIST_EMPTY_NAME("gui.list.empty-name"),
     LIST_EMPTY_LORE("gui.list.empty-lore"),
     HUB_ENTRY_LORE("gui.hub.entry.lore"),
+    // One lore per hub entry, named by the entry's id, so each says what its panel holds.
+    HUB_ENTRY_INVROLLBACK_LORE("gui.hub.entry.invrollback-lore"),
+    HUB_ENTRY_VILLAGERS_LORE("gui.hub.entry.villagers-lore"),
+    HUB_ENTRY_TRADE_LORE("gui.hub.entry.trade-lore"),
+    HUB_ENTRY_PLAYERSTATE_INVSEE_LORE("gui.hub.entry.playerstate-invsee-lore"),
+    HUB_ENTRY_PLAYERSTATE_ENDERSEE_LORE("gui.hub.entry.playerstate-endersee-lore"),
+    HUB_ENTRY_PLAYERSTATE_PLAYTIME_LORE("gui.hub.entry.playerstate-playtime-lore"),
+    HUB_ENTRY_CUSTOMMENUS_LORE("gui.hub.entry.custommenus-lore"),
+    HUB_ENTRY_NPC_LORE("gui.hub.entry.npc-lore"),
+    HUB_ENTRY_PLAYERWARPS_LORE("gui.hub.entry.playerwarps-lore"),
+    HUB_ENTRY_POSES_LORE("gui.hub.entry.poses-lore"),
+    HUB_ENTRY_PRESENCE_LORE("gui.hub.entry.presence-lore"),
+    HUB_ENTRY_RANKS_LORE("gui.hub.entry.ranks-lore"),
+    HUB_ENTRY_STAFF_LORE("gui.hub.entry.staff-lore"),
+    HUB_ENTRY_SURVIVAL_LORE("gui.hub.entry.survival-lore"),
+    HUB_ENTRY_TELEPORT_LORE("gui.hub.entry.teleport-lore"),
+    HUB_ENTRY_VOTE_LORE("gui.hub.entry.vote-lore"),
+    HUB_ENTRY_GUARD_LORE("gui.hub.entry.guard-lore"),
+    HUB_ENTRY_WORLDS_LORE("gui.hub.entry.worlds-lore"),
+    HUB_ENTRY_HOMES_LORE("gui.hub.entry.homes-lore"),
+    HUB_ENTRY_ECONOMY_LORE("gui.hub.entry.economy-lore"),
+    HUB_ENTRY_WARPS_LORE("gui.hub.entry.warps-lore"),
+    HUB_ENTRY_KITS_LORE("gui.hub.entry.kits-lore"),
+    HUB_ENTRY_MESSAGING_SETTINGS_LORE("gui.hub.entry.messaging-settings-lore"),
+    HUB_ENTRY_MESSAGING_MAILBOX_LORE("gui.hub.entry.messaging-mailbox-lore"),
+    HUB_ENTRY_MODERATION_LORE("gui.hub.entry.moderation-lore"),
+    HUB_ENTRY_ITEMWORLD_LORE("gui.hub.entry.itemworld-lore"),
+    HUB_ENTRY_VAULTS_LORE("gui.hub.entry.vaults-lore"),
+    HUB_ENTRY_COMMUNICATION_LORE("gui.hub.entry.communication-lore"),
+    HUB_ENTRY_HOLOGRAMS_LORE("gui.hub.entry.holograms-lore"),
+    HUB_ENTRY_SCOREBOARD_LORE("gui.hub.entry.scoreboard-lore"),
     HUB_EMPTY("gui.hub.empty"),
     HUB_PREV("gui.hub.prev"),
     HUB_NEXT("gui.hub.next"),
@@ -106,5 +137,19 @@ public enum GuiMessageKey implements MessageKey {
     @Override
     public String key() {
         return key;
+    }
+
+    /**
+     * The lore of the hub entry {@code hubId}: its own line, which says what that panel holds, or the shared hub line
+     * for an entry that has none (one a later module or an add-on registered).
+     */
+    public static GuiMessageKey hubEntryLore(String hubId) {
+        String wanted = "gui.hub.entry." + hubId + "-lore";
+        for (GuiMessageKey candidate : values()) {
+            if (candidate.key.equals(wanted)) {
+                return candidate;
+            }
+        }
+        return HUB_ENTRY_LORE;
     }
 }

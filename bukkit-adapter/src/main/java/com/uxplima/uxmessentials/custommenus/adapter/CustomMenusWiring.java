@@ -305,7 +305,7 @@ public final class CustomMenusWiring {
         guiRegistry.register(new ManagementGuiEntry(
                 "custommenus",
                 CustomMenusMessageKey.MENU_EDITOR_TITLE,
-                org.bukkit.Material.CHEST,
+                org.bukkit.Material.ITEM_FRAME,
                 ContentPermissions.MENU_EDITOR,
                 editorView::open));
         // A Bedrock target is sent a form, which raises no open event, so the sender hears of it from the form going

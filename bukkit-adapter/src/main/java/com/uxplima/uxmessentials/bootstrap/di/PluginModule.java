@@ -2898,7 +2898,7 @@ public final class PluginModule {
         guiRegistry.register(new com.uxplima.uxmessentials.shared.adapter.inbound.gui.ManagementGuiEntry(
                 "warps",
                 com.uxplima.uxmessentials.warps.domain.WarpsMessageKey.WARP_MENU_TITLE,
-                Material.ENDER_PEARL,
+                Material.LODESTONE,
                 DestinationPermissions.WARP_USE,
                 (player, viewer) ->
                         wired.warpMenu().open(player, viewer, wired.listWarps().available(viewer))));
@@ -3672,7 +3672,7 @@ public final class PluginModule {
         guiRegistry.register(new com.uxplima.uxmessentials.shared.adapter.inbound.gui.ManagementGuiEntry(
                 "communication",
                 com.uxplima.uxmessentials.communication.domain.CommunicationMessageKey.GUI_PANEL_TITLE,
-                Material.WRITABLE_BOOK,
+                Material.BELL,
                 SocialPermissions.COMMUNICATION_GUI,
                 (player, viewer) -> wired.adminMenu().open(player)));
     }
@@ -3737,7 +3737,7 @@ public final class PluginModule {
         guiRegistry.register(new com.uxplima.uxmessentials.shared.adapter.inbound.gui.ManagementGuiEntry(
                 "holograms",
                 com.uxplima.uxmessentials.holograms.domain.HologramsMessageKey.HOLOGRAM_GUI_LIST_TITLE,
-                org.bukkit.Material.ARMOR_STAND,
+                org.bukkit.Material.NAME_TAG,
                 ContentPermissions.HOLOGRAMS_GUI,
                 (player, viewer) -> wired.listMenu().open(player)));
         links.queries.register(
