@@ -62,6 +62,7 @@ public enum CommunicationMessageKey implements MessageKey {
     GUI_ANNOUNCER_LORE("communication.gui.announcer-lore"),
     // The chat-lock toggle button and its two value states.
     GUI_CHAT_LOCK("communication.gui.chat-lock"),
+    GUI_CHAT_LOCK_LORE("communication.gui.chat-lock-lore"),
     GUI_VALUE_LOCKED("communication.gui.value-locked"),
     GUI_VALUE_UNLOCKED("communication.gui.value-unlocked"),
     // The clearchat action button (confirm-gated) and its confirm-menu title.
