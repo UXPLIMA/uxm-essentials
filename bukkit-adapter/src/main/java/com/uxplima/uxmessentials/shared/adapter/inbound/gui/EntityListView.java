@@ -12,7 +12,10 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
+import net.kyori.adventure.text.Component;
+
 import com.uxplima.uxmessentials.shared.adapter.outbound.BukkitRefs;
+import com.uxplima.uxmessentials.shared.adapter.outbound.style.Tiles;
 import com.uxplima.uxmessentials.shared.domain.PlayerRef;
 import com.uxplima.uxmessentials.shared.domain.message.MessageKey;
 import com.uxplima.uxmlib.item.ItemBuilder;
@@ -169,23 +172,26 @@ public final class EntityListView<T> {
     /** A create or action button that says what it does: its name, then its own tile lore. */
     private ItemStack button(PlayerRef viewer, Material icon, MessageKey name, MessageKey lore) {
         return ItemBuilder.of(icon)
-                .name(guiText.text(viewer, name))
-                .lore(List.of(guiText.text(viewer, lore)))
+                .name(Tiles.blankName())
+                .lore(Tiles.titled(guiText.text(viewer, name), guiText.text(viewer, lore)))
                 .build();
     }
 
     /**
-     * The empty state tile: the wired name, the wired lore under it, and nothing to click. It is a barrier, the
-     * empty tile of every UXM list, so an empty list reads the same here as in a menu drawn from a file; the
-     * layout's fallback icon is what a filled slot shows, and an empty list has no filled slot.
+     * The empty state tile: the wired name as the head of the wired lore, as on every titled tile, and nothing to
+     * click. It is a barrier, the empty tile of every UXM list, so an empty list reads the same here as in a menu
+     * drawn from a file; the layout's fallback icon is what a filled slot shows, and an empty list has no filled
+     * slot.
      */
     private ItemStack emptyTile(PlayerRef viewer) {
-        ItemBuilder item =
-                ItemBuilder.of(Material.BARRIER).name(guiText.text(viewer, Objects.requireNonNull(emptyName)));
-        if (emptyLore != null) {
-            item.lore(List.of(guiText.text(viewer, emptyLore)));
+        Component name = guiText.text(viewer, Objects.requireNonNull(emptyName));
+        ItemBuilder item = ItemBuilder.of(Material.BARRIER);
+        if (emptyLore == null) {
+            return item.name(name).build();
         }
-        return item.build();
+        return item.name(Tiles.blankName())
+                .lore(Tiles.titled(name, guiText.text(viewer, emptyLore)))
+                .build();
     }
 
     /** Cast the engine's type-erased entity back to {@code T}; it is always one of this view's own entities. */
