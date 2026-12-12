@@ -292,7 +292,6 @@ public final class CustomMenusWiring {
                 menus,
                 guiText,
                 scheduler,
-                messages,
                 editorService,
                 editLocks,
                 nameSupplier,
