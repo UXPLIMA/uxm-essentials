@@ -63,10 +63,11 @@ public enum PresenceMessageKey implements MessageKey {
 
     // /presencesettings. The per-player presence settings panel
     GUI_SETTINGS_TITLE("presence.gui.settings.title"),
-    GUI_SETTINGS_VALUE_LORE("presence.gui.settings.value-lore"),
     GUI_SETTINGS_BACK("presence.gui.settings.back"),
     GUI_SETTINGS_AFK("presence.gui.settings.afk"),
+    GUI_SETTINGS_AFK_LORE("presence.gui.settings.afk-lore"),
     GUI_SETTINGS_VANISH("presence.gui.settings.vanish"),
+    GUI_SETTINGS_VANISH_LORE("presence.gui.settings.vanish-lore"),
     GUI_SETTINGS_VALUE_ON("presence.gui.settings.value-on"),
     GUI_SETTINGS_VALUE_OFF("presence.gui.settings.value-off");
 

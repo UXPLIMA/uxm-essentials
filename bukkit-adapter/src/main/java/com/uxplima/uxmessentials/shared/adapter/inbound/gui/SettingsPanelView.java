@@ -31,19 +31,24 @@ import org.jspecify.annotations.Nullable;
  * window is a holder-backed engine editor routed and torn down by the one menu listener and one {@code closeMenu}.
  * The geometry and materials still come from a {@code modules/<m>/gui/<name>.conf} loaded the same way every
  * management GUI loads its layout (the delete slot in that conf, if any, is ignored. A settings panel never
- * deletes), all text is a {@link MessageKey}, and every build/flip hops through the shared {@link Scheduler} on the
+ * deletes), all text is a {@link MessageKey}, each setting
+ * describes itself through its own {@code <label>-lore} line ({@link DescribedSetting}), and every build/flip hops through the shared {@link Scheduler} on the
  * viewer's thread with the write off it. The back button closes the menu.
  */
 @NullMarked
 public final class SettingsPanelView {
 
+    /** The editor's shared lore line, which no panel has: each setting names its own {@code <label>-lore}. */
+    private static final String NO_SHARED_LORE = "";
+
+    private final GuiText guiText;
     private final Menus menus;
     private final EntityEditorLayout layout;
     private final Function<PlayerRef, List<EditableProperty>> properties;
     private final EditorSpec spec;
 
     private SettingsPanelView(Builder builder) {
-        GuiText guiText = Objects.requireNonNull(builder.guiText, "guiText");
+        this.guiText = Objects.requireNonNull(builder.guiText, "guiText");
         MessageKey title = Objects.requireNonNull(builder.title, "title");
         this.menus = Objects.requireNonNull(builder.menus, "menus");
         this.layout = Objects.requireNonNull(builder.layout, "layout");
@@ -52,8 +57,8 @@ public final class SettingsPanelView {
         this.spec = EditorSpec.builder()
                 .layout(layout)
                 .title((viewer, subject) -> guiText.text(BukkitRefs.toRef(viewer), title))
-                .valueLore(
-                        Objects.requireNonNull(builder.valueLore, "valueLore").key())
+                // Every setting draws its own lore line (DescribedSetting), so the editor's shared one is never read.
+                .valueLore(NO_SHARED_LORE)
                 .backName(Objects.requireNonNull(builder.backName, "backName").key())
                 // The subject is always the viewer's own PlayerRef, so the property provider re-reads its
                 // settings closing over it on every draw, so a toggle shows its new state at once.
@@ -87,17 +92,16 @@ public final class SettingsPanelView {
     }
 
     private List<EditableProperty> settingsFor(PlayerRef viewer) {
-        return properties.apply(viewer);
+        return DescribedSetting.all(guiText, properties.apply(viewer));
     }
 
-    /** Fluent builder: a module names its layout, its title/value/back keys, and its per-viewer settings. */
+    /** Fluent builder: a module names its layout, its title and back keys, and its per-viewer settings. */
     @NullMarked
     public static final class Builder {
         private @Nullable GuiText guiText;
         private @Nullable Menus menus;
         private @Nullable EntityEditorLayout layout;
         private @Nullable MessageKey title;
-        private @Nullable MessageKey valueLore;
         private @Nullable MessageKey backName;
         private @Nullable Function<PlayerRef, List<EditableProperty>> properties;
         private @Nullable BiConsumer<Player, PlayerRef> onBack;
@@ -123,12 +127,6 @@ public final class SettingsPanelView {
         /** The panel title, resolved per viewer (a settings panel has no entity name to wrap). */
         public Builder title(MessageKey title) {
             this.title = Objects.requireNonNull(title, "title");
-            return this;
-        }
-
-        /** The catalog line each setting's current value is rendered into (carries a {@code {value}} placeholder). */
-        public Builder valueLore(MessageKey valueLore) {
-            this.valueLore = Objects.requireNonNull(valueLore, "valueLore");
             return this;
         }
 
