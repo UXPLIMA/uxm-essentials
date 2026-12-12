@@ -52,7 +52,6 @@ public enum SurvivalMessageKey implements MessageKey {
     // /survival: the personal settings panel. The title, back button, the shared value-lore line (carrying the
     // {value} placeholder) and its on/off words, then one label per toggleable mechanic drawn as a row.
     SURVIVAL_GUI_TITLE("survival.gui.title"),
-    SURVIVAL_GUI_BACK("survival.gui.back"),
     SURVIVAL_GUI_VALUE_ON("survival.gui.value-on"),
     SURVIVAL_GUI_VALUE_OFF("survival.gui.value-off"),
     SURVIVAL_GUI_TREEFELLER("survival.gui.treefeller"),

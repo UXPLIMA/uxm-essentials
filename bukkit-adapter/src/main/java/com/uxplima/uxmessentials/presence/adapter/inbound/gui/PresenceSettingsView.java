@@ -67,9 +67,7 @@ public final class PresenceSettingsView {
                 .menus(menus)
                 .layout(layout)
                 .title(PresenceMessageKey.GUI_SETTINGS_TITLE)
-                .backName(PresenceMessageKey.GUI_SETTINGS_BACK)
                 .settings(viewer -> settings(messages, scheduler, services, store, vanishToggle, viewer))
-                .onBack((player, viewer) -> player.closeInventory())
                 .build();
     }
 

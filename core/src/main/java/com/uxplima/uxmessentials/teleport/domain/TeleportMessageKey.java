@@ -139,7 +139,6 @@ public enum TeleportMessageKey implements MessageKey {
 
     // /tpsettings. The per-player teleport settings panel
     GUI_SETTINGS_TITLE("teleport.gui.settings.title"),
-    GUI_SETTINGS_BACK("teleport.gui.settings.back"),
     GUI_SETTINGS_ACCEPT("teleport.gui.settings.accept"),
     GUI_SETTINGS_ACCEPT_LORE("teleport.gui.settings.accept-lore"),
     GUI_SETTINGS_AUTO_ACCEPT("teleport.gui.settings.auto-accept"),

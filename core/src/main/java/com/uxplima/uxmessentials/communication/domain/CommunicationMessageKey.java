@@ -57,7 +57,6 @@ public enum CommunicationMessageKey implements MessageKey {
 
     // /communication gui, the admin panel chrome (title, value lore, back) shared by every panel button.
     GUI_PANEL_TITLE("communication.gui.panel.title"),
-    GUI_PANEL_BACK("communication.gui.panel.back"),
     GUI_CLEARCHAT_LORE("communication.gui.clearchat-lore"),
     GUI_BROADCAST_LORE("communication.gui.broadcast-lore"),
     GUI_ANNOUNCER_LORE("communication.gui.announcer-lore"),

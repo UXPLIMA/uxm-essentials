@@ -112,9 +112,9 @@ public final class MessagingSettingsView {
                         guiText.text(BukkitRefs.toRef(viewer), MessagingMessageKey.GUI_SETTINGS_TITLE))
                 // Each setting draws its own lore line (DescribedSetting), so the editor's shared one is never read.
                 .valueLore("")
-                .backName(MessagingMessageKey.GUI_SETTINGS_BACK.key())
                 .properties(subject -> settings((PlayerRef) Objects.requireNonNull(subject, "subject")))
-                .onBack(Player::closeInventory)
+                // Opened from /msgsettings or the hub with nothing behind it, so the back slot shows the frame.
+                .withoutBack()
                 .build();
     }
 

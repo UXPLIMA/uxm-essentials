@@ -70,9 +70,7 @@ public final class PosesSettingsView {
                 .menus(menus)
                 .layout(layout)
                 .title(PosesMessageKey.POSES_GUI_TITLE)
-                .backName(PosesMessageKey.POSES_GUI_BACK)
                 .settings(viewer -> settings(messages, sessions, preferences, togglePlayerSit))
-                .onBack((player, viewer) -> player.closeInventory())
                 .build();
     }
 
