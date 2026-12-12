@@ -26,6 +26,7 @@ import com.uxplima.uxmessentials.npc.domain.Npc;
 import com.uxplima.uxmessentials.npc.domain.NpcMessageKey;
 import com.uxplima.uxmessentials.npc.domain.NpcName;
 import com.uxplima.uxmessentials.npc.domain.NpcSkin;
+import com.uxplima.uxmessentials.shared.adapter.inbound.gui.DescribedSetting;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiText;
 import com.uxplima.uxmessentials.shared.adapter.outbound.BukkitRefs;
 import com.uxplima.uxmessentials.shared.application.port.Messages;
@@ -115,9 +116,10 @@ public final class NpcEditorView {
                 .guiText(guiText)
                 .layout(layout)
                 .title(this::title)
-                .valueLore(NpcMessageKey.NPC_GUI_EDITOR_VALUE_LORE.key())
+                // Every property draws its own lore line (DescribedSetting), so the editor's shared one is never read.
+                .valueLore("")
                 .backName(NpcMessageKey.NPC_GUI_EDITOR_BACK.key())
-                .properties(this::properties)
+                .properties(npc -> DescribedSetting.all(guiText, properties(npc)))
                 .onBack(player -> onBack.accept(player, BukkitRefs.toRef(player)))
                 .onDelete(
                         NpcMessageKey.NPC_GUI_EDITOR_DELETE.key(),
