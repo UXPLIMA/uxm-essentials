@@ -106,7 +106,10 @@ public final class JailListView {
                 .emptyTile(
                         ModerationMessageKey.MOD_GUI_JAIL_LIST_EMPTY_NAME,
                         ModerationMessageKey.MOD_GUI_JAIL_LIST_EMPTY_LORE)
-                .onCreate(ModerationMessageKey.MOD_GUI_JAIL_LIST_CREATE, this::promptCreate)
+                .onCreate(
+                        ModerationMessageKey.MOD_GUI_JAIL_LIST_CREATE,
+                        ModerationMessageKey.MOD_GUI_JAIL_LIST_CREATE_LORE,
+                        this::promptCreate)
                 .build();
     }
 

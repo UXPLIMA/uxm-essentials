@@ -8,6 +8,7 @@ import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
@@ -60,11 +61,13 @@ public final class EntityListView<T> {
     private final MessageKey prevName;
     private final MessageKey nextName;
     private final @Nullable MessageKey createName;
+    private final @Nullable MessageKey createLore;
     private final Supplier<List<T>> entities;
     private final BiFunction<PlayerRef, T, ItemStack> iconRenderer;
     private final BiConsumer<Player, T> onSelect;
     private final @Nullable Consumer<Player> onCreate;
     private final @Nullable MessageKey actionName;
+    private final @Nullable MessageKey actionLore;
     private final @Nullable Consumer<Player> onAction;
 
     private EntityListView(Builder<T> builder) {
@@ -78,11 +81,13 @@ public final class EntityListView<T> {
         this.prevName = Objects.requireNonNull(builder.prevName, "prevName");
         this.nextName = Objects.requireNonNull(builder.nextName, "nextName");
         this.createName = builder.createName;
+        this.createLore = builder.createLore;
         this.entities = Objects.requireNonNull(builder.entities, "entities");
         this.iconRenderer = Objects.requireNonNull(builder.iconRenderer, "iconRenderer");
         this.onSelect = Objects.requireNonNull(builder.onSelect, "onSelect");
         this.onCreate = builder.onCreate;
         this.actionName = builder.actionName;
+        this.actionLore = builder.actionLore;
         this.onAction = builder.onAction;
     }
 
@@ -127,16 +132,30 @@ public final class EntityListView<T> {
                 .entities(() -> List.<Object>copyOf(entities.get()))
                 .iconRenderer((v, entity) -> iconRenderer.apply(BukkitRefs.toRef(v), cast(entity)))
                 .onSelect((player, entity) -> onSelect.accept(player, cast(entity)));
+        List<EntityListSpec.ExtraButton> extras = new ArrayList<>();
         if (snapshot.isEmpty() && emptyName != null) {
-            spec.extraButtons(List.of(new EntityListSpec.ExtraButton(emptySlot(), emptyTile(viewer), player -> {})));
+            extras.add(new EntityListSpec.ExtraButton(emptySlot(), emptyTile(viewer), player -> {}));
         }
         if (onCreate != null && createName != null && layout.createSlot().isPresent()) {
-            spec.onCreate(
-                    layout.createSlot().getAsInt(), layout.createIcon(), guiText.text(viewer, createName), onCreate);
+            int slot = layout.createSlot().getAsInt();
+            if (createLore == null) {
+                spec.onCreate(slot, layout.createIcon(), guiText.text(viewer, createName), onCreate);
+            } else {
+                extras.add(new EntityListSpec.ExtraButton(
+                        slot, button(viewer, layout.createIcon(), createName, createLore), onCreate));
+            }
         }
         if (onAction != null && actionName != null && layout.actionSlot().isPresent()) {
-            spec.onAction(
-                    layout.actionSlot().getAsInt(), layout.actionIcon(), guiText.text(viewer, actionName), onAction);
+            int slot = layout.actionSlot().getAsInt();
+            if (actionLore == null) {
+                spec.onAction(slot, layout.actionIcon(), guiText.text(viewer, actionName), onAction);
+            } else {
+                extras.add(new EntityListSpec.ExtraButton(
+                        slot, button(viewer, layout.actionIcon(), actionName, actionLore), onAction));
+            }
+        }
+        if (!extras.isEmpty()) {
+            spec.extraButtons(extras);
         }
         return spec.build();
     }
@@ -147,14 +166,22 @@ public final class EntityListView<T> {
         return slots.get(slots.size() / 2);
     }
 
+    /** A create or action button that says what it does: its name, then its own tile lore. */
+    private ItemStack button(PlayerRef viewer, Material icon, MessageKey name, MessageKey lore) {
+        return ItemBuilder.of(icon)
+                .name(guiText.text(viewer, name))
+                .lore(List.of(guiText.text(viewer, lore)))
+                .build();
+    }
+
     /**
-     * The empty state tile: the wired name, the wired lore under it, and nothing to click. The material is the
-     * layout's fallback icon rather than a literal, because a material named inside a generic shell is a
-     * material no operator can change.
+     * The empty state tile: the wired name, the wired lore under it, and nothing to click. It is a barrier, the
+     * empty tile of every UXM list, so an empty list reads the same here as in a menu drawn from a file; the
+     * layout's fallback icon is what a filled slot shows, and an empty list has no filled slot.
      */
     private ItemStack emptyTile(PlayerRef viewer) {
-        ItemBuilder item = ItemBuilder.of(layout.base().fallbackIcon())
-                .name(guiText.text(viewer, Objects.requireNonNull(emptyName)));
+        ItemBuilder item =
+                ItemBuilder.of(Material.BARRIER).name(guiText.text(viewer, Objects.requireNonNull(emptyName)));
         if (emptyLore != null) {
             item.lore(List.of(guiText.text(viewer, emptyLore)));
         }
@@ -195,11 +222,13 @@ public final class EntityListView<T> {
         private @Nullable MessageKey prevName;
         private @Nullable MessageKey nextName;
         private @Nullable MessageKey createName;
+        private @Nullable MessageKey createLore;
         private @Nullable Supplier<List<T>> entities;
         private @Nullable BiFunction<PlayerRef, T, ItemStack> iconRenderer;
         private @Nullable BiConsumer<Player, T> onSelect;
         private @Nullable Consumer<Player> onCreate;
         private @Nullable MessageKey actionName;
+        private @Nullable MessageKey actionLore;
         private @Nullable Consumer<Player> onAction;
 
         private Builder() {}
@@ -272,6 +301,18 @@ public final class EntityListView<T> {
             this.createName = Objects.requireNonNull(createName, "createName");
             this.onCreate = Objects.requireNonNull(onCreate, "onCreate");
             return this;
+        }
+
+        /** Wire the optional create button with a lore under its name that says what a click makes. */
+        public Builder<T> onCreate(MessageKey createName, MessageKey createLore, Consumer<Player> onCreate) {
+            this.createLore = Objects.requireNonNull(createLore, "createLore");
+            return onCreate(createName, onCreate);
+        }
+
+        /** Wire the optional action button with a lore under its name that says what a click opens. */
+        public Builder<T> onAction(MessageKey name, MessageKey lore, Consumer<Player> onAction) {
+            this.actionLore = Objects.requireNonNull(lore, "lore");
+            return onAction(name, onAction);
         }
 
         /**

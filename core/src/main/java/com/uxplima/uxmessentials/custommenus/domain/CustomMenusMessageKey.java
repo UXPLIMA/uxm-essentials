@@ -73,9 +73,12 @@ public enum CustomMenusMessageKey implements MessageKey {
 
     /** Title of the {@code /menu editor} picker when no custom menus exist yet. */
     MENU_EDITOR_EMPTY_TITLE("menu.editor.empty-title"),
+    MENU_EDITOR_EMPTY_NAME("menu.editor.empty-name"),
+    MENU_EDITOR_EMPTY_LORE("menu.editor.empty-lore"),
 
     /** Name of the picker's create-a-new-menu button. */
     MENU_EDITOR_CREATE("menu.editor.create"),
+    MENU_EDITOR_CREATE_LORE("menu.editor.create-lore"),
 
     /** Prompt shown when the create button asks for the new menu's name. */
     MENU_EDITOR_CREATE_PROMPT("menu.editor.create-prompt"),
