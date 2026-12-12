@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.15.1](https://github.com/UXPLIMA/uxm-essentials/compare/v0.15.0...v0.15.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **menu:** describe each fact in the punishment detail window ([#495](https://github.com/UXPLIMA/uxm-essentials/issues/495)) ([507aa00](https://github.com/UXPLIMA/uxm-essentials/commit/507aa00ee85b40b8e5e9fac414c7e449b2fe74e9)), closes [#494](https://github.com/UXPLIMA/uxm-essentials/issues/494)
+* **menu:** describe each setting in the announcement editor ([#493](https://github.com/UXPLIMA/uxm-essentials/issues/493)) ([32f6999](https://github.com/UXPLIMA/uxm-essentials/commit/32f6999137d4aed4067422ff68f8017aaf556d96)), closes [#492](https://github.com/UXPLIMA/uxm-essentials/issues/492)
+* **menu:** describe each setting in the custom menu editors ([#497](https://github.com/UXPLIMA/uxm-essentials/issues/497)) ([fe3e80a](https://github.com/UXPLIMA/uxm-essentials/commit/fe3e80a79f2e5d07770b1bdeb0e041a5cfe6a875)), closes [#496](https://github.com/UXPLIMA/uxm-essentials/issues/496)
+* **menu:** describe each setting in the hologram editor ([#487](https://github.com/UXPLIMA/uxm-essentials/issues/487)) ([a6e6f10](https://github.com/UXPLIMA/uxm-essentials/commit/a6e6f1073968fbd72e72665b612f5ce0a700d203)), closes [#486](https://github.com/UXPLIMA/uxm-essentials/issues/486)
+* **menu:** describe each setting in the npc editor ([#490](https://github.com/UXPLIMA/uxm-essentials/issues/490)) ([134d2c2](https://github.com/UXPLIMA/uxm-essentials/commit/134d2c20732b652175d2e17d7de360f3122c9c74)), closes [#488](https://github.com/UXPLIMA/uxm-essentials/issues/488)
+* **menu:** describe each setting in the player warp editor ([#491](https://github.com/UXPLIMA/uxm-essentials/issues/491)) ([840efef](https://github.com/UXPLIMA/uxm-essentials/commit/840efeff8f1864f23c4ed423abf77601ea2da997)), closes [#489](https://github.com/UXPLIMA/uxm-essentials/issues/489)
+* **menu:** describe each setting in the settings panels ([#481](https://github.com/UXPLIMA/uxm-essentials/issues/481)) ([8e5c374](https://github.com/UXPLIMA/uxm-essentials/commit/8e5c3745bf2b72dd2cf5468e04442f4eb698cb4d)), closes [#480](https://github.com/UXPLIMA/uxm-essentials/issues/480)
+* **menu:** describe the chat lock in the communication panel ([#505](https://github.com/UXPLIMA/uxm-essentials/issues/505)) ([b392899](https://github.com/UXPLIMA/uxm-essentials/commit/b392899f61565e3d15472c3724661830ee3f1d15)), closes [#504](https://github.com/UXPLIMA/uxm-essentials/issues/504)
+* **menu:** draw window titles without colour ([#483](https://github.com/UXPLIMA/uxm-essentials/issues/483)) ([a139b34](https://github.com/UXPLIMA/uxm-essentials/commit/a139b3455d25669740c23e782b363743b3318bd0)), closes [#482](https://github.com/UXPLIMA/uxm-essentials/issues/482)
+* **menu:** drop the close button from the settings panels ([#485](https://github.com/UXPLIMA/uxm-essentials/issues/485)) ([7aa94ec](https://github.com/UXPLIMA/uxm-essentials/commit/7aa94ec100522c1c962e3ec6704ba5c9299c7a67)), closes [#484](https://github.com/UXPLIMA/uxm-essentials/issues/484)
+* **menu:** explain each button of the player warp windows ([#473](https://github.com/UXPLIMA/uxm-essentials/issues/473)) ([79206a9](https://github.com/UXPLIMA/uxm-essentials/commit/79206a9820916414dfef9221035bfd4cd10f53b4)), closes [#472](https://github.com/UXPLIMA/uxm-essentials/issues/472)
+* **menu:** explain the buttons that show only a name ([#477](https://github.com/UXPLIMA/uxm-essentials/issues/477)) ([af31202](https://github.com/UXPLIMA/uxm-essentials/commit/af3120216f9c517b205bdc7dceb58bb133f5249c)), closes [#476](https://github.com/UXPLIMA/uxm-essentials/issues/476)
+* **menu:** give each button that shared a stock lore its own ([#475](https://github.com/UXPLIMA/uxm-essentials/issues/475)) ([dad67c3](https://github.com/UXPLIMA/uxm-essentials/commit/dad67c34b396bb9df5ee8743682ad55577c07efe)), closes [#474](https://github.com/UXPLIMA/uxm-essentials/issues/474)
+* **menu:** go back with a feather in editors that have no layout file ([#503](https://github.com/UXPLIMA/uxm-essentials/issues/503)) ([34b85bc](https://github.com/UXPLIMA/uxm-essentials/commit/34b85bce2ebddc12094666b325865f368f5072b6)), closes [#502](https://github.com/UXPLIMA/uxm-essentials/issues/502)
+* **menu:** name editor tiles and prompts the way every other menu does ([#471](https://github.com/UXPLIMA/uxm-essentials/issues/471)) ([cb85e99](https://github.com/UXPLIMA/uxm-essentials/commit/cb85e9956c820e7e4067a9357b6e26647d486a93)), closes [#470](https://github.com/UXPLIMA/uxm-essentials/issues/470)
+* **menu:** say none where an editor setting holds nothing ([#501](https://github.com/UXPLIMA/uxm-essentials/issues/501)) ([f384436](https://github.com/UXPLIMA/uxm-essentials/commit/f3844367f2c4947e19547a3ca62273e37847db30)), closes [#500](https://github.com/UXPLIMA/uxm-essentials/issues/500)
+* **menu:** show an empty tile when a list window has nothing ([#479](https://github.com/UXPLIMA/uxm-essentials/issues/479)) ([61338c5](https://github.com/UXPLIMA/uxm-essentials/commit/61338c50543f0f9e520610e9f76d3b13d9a57a93)), closes [#478](https://github.com/UXPLIMA/uxm-essentials/issues/478)
+* **menu:** stop calling every managed player warp public ([#507](https://github.com/UXPLIMA/uxm-essentials/issues/507)) ([8665b14](https://github.com/UXPLIMA/uxm-essentials/commit/8665b142a204eb45502d65fa7bcb022afc568f73)), closes [#506](https://github.com/UXPLIMA/uxm-essentials/issues/506)
+* **menu:** stop editor settings borrowing the delete barrier icon ([#499](https://github.com/UXPLIMA/uxm-essentials/issues/499)) ([4c89c2f](https://github.com/UXPLIMA/uxm-essentials/commit/4c89c2f6547df55453d1bd948916a47e303d0af8)), closes [#498](https://github.com/UXPLIMA/uxm-essentials/issues/498)
+
 ## [0.15.0](https://github.com/UXPLIMA/uxm-essentials/compare/v0.14.4...v0.15.0)
 
 ### Added
