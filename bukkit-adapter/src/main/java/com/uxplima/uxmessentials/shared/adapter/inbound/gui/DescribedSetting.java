@@ -9,6 +9,7 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 
 import com.uxplima.uxmlib.menu.property.EditableProperty;
 import com.uxplima.uxmlib.menu.property.PropertyClick;
@@ -24,7 +25,8 @@ import org.jspecify.annotations.NullMarked;
  * breadcrumb, the {@code ✎} description, the {@code ≡} current value as {@code {value}}, and the {@code →} click
  * line where the button does something.
  *
- * <p>Everything else is the wrapped property's: its name, icon, value and click.
+ * <p>Everything else is the wrapped property's: its name, icon, value and click. A value the property painted
+ * (a list's entries) goes into the line as its words.
  */
 @NullMarked
 public final class DescribedSetting implements EditableProperty {
@@ -65,7 +67,17 @@ public final class DescribedSetting implements EditableProperty {
 
     @Override
     public Optional<Component> drawnValue(Player viewer) {
-        return Optional.of(guiText.text(viewer, loreKey(setting.label()), Map.of("value", setting.valueLore(viewer))));
+        return Optional.of(guiText.text(viewer, loreKey(setting.label()), Map.of("value", value(viewer))));
+    }
+
+    /**
+     * The value as words: what the setting painted, read as text, or its plain value. A list paints its entries
+     * ("hello, world") where its plain value is only how many there are, and the entries are what the player wants.
+     */
+    private String value(Player viewer) {
+        return setting.drawnValue(viewer)
+                .map(PlainTextComponentSerializer.plainText()::serialize)
+                .orElseGet(() -> setting.valueLore(viewer));
     }
 
     @Override

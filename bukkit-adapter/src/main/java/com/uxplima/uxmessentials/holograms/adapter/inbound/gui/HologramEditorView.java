@@ -26,6 +26,7 @@ import com.uxplima.uxmessentials.holograms.domain.LeaderboardSpec;
 import com.uxplima.uxmessentials.holograms.domain.Rotation;
 import com.uxplima.uxmessentials.holograms.domain.TextAlignment;
 import com.uxplima.uxmessentials.holograms.domain.Visibility;
+import com.uxplima.uxmessentials.shared.adapter.inbound.gui.DescribedSetting;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiText;
 import com.uxplima.uxmessentials.shared.adapter.outbound.BukkitRefs;
 import com.uxplima.uxmessentials.shared.application.port.Messages;
@@ -110,9 +111,10 @@ public final class HologramEditorView {
                 .guiText(guiText)
                 .layout(layout)
                 .title((viewer, holo) -> title(BukkitRefs.toRef(viewer), holo))
-                .valueLore(HologramsMessageKey.HOLOGRAM_GUI_EDITOR_VALUE_LORE.key())
+                // Every property draws its own lore line (DescribedSetting), so the editor's shared one is never read.
+                .valueLore("")
                 .backName(HologramsMessageKey.HOLOGRAM_GUI_EDITOR_BACK.key())
-                .properties(this::properties)
+                .properties(holo -> DescribedSetting.all(guiText, properties(holo)))
                 .onBack(player -> onBack.accept(player, BukkitRefs.toRef(player)))
                 .onDelete(
                         HologramsMessageKey.HOLOGRAM_GUI_EDITOR_DELETE.key(),
