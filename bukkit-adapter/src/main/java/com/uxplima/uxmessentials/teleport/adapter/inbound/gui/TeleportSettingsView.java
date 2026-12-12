@@ -7,6 +7,7 @@ import java.util.Objects;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 
+import com.uxplima.uxmessentials.shared.adapter.inbound.gui.EditorLayoutDefaults;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiLayouts;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiText;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.SettingsPanelView;
@@ -52,7 +53,7 @@ public final class TeleportSettingsView {
         Objects.requireNonNull(flags, "flags");
         Objects.requireNonNull(menus, "menus");
         EntityEditorLayout layout =
-                guiLayouts.loadEntityEditor(MODULE, LAYOUT, EntityEditorLayout.codeDefault(List.of(11, 15), 22));
+                guiLayouts.loadEntityEditor(MODULE, LAYOUT, EditorLayoutDefaults.backOnly(List.of(11, 15), 22));
         this.panel = SettingsPanelView.builder()
                 .guiText(guiText)
                 .menus(menus)

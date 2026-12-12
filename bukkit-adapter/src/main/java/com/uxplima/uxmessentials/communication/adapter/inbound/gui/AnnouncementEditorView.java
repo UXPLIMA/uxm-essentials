@@ -21,6 +21,7 @@ import com.uxplima.uxmessentials.communication.domain.CommunicationMessageKey;
 import com.uxplima.uxmessentials.communication.domain.StoredAnnouncement;
 import com.uxplima.uxmessentials.shared.adapter.inbound.command.CommandFeedback;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.DescribedSetting;
+import com.uxplima.uxmessentials.shared.adapter.inbound.gui.EditorLayoutDefaults;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.EntityListLayout;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.EntityListView;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiLayouts;
@@ -149,7 +150,7 @@ public final class AnnouncementEditorView {
         EntityEditorLayout editorLayout = guiLayouts.loadEntityEditor(
                 MODULE,
                 EDITOR_LAYOUT,
-                EntityEditorLayout.withDelete(DEFAULT_PROPERTY_SLOTS, DEFAULT_BACK_SLOT, DEFAULT_DELETE_SLOT));
+                EditorLayoutDefaults.withDelete(DEFAULT_PROPERTY_SLOTS, DEFAULT_BACK_SLOT, DEFAULT_DELETE_SLOT));
         this.editor = EntityEditorView.<StoredAnnouncement>builder()
                 .menus(menus)
                 .guiText(guiText)
@@ -175,7 +176,7 @@ public final class AnnouncementEditorView {
                 EntityListLayout.withCreate(Material.PAPER, DEFAULT_CREATE_SLOT, Material.LIME_DYE)
                         .withAction(SETTINGS_BUTTON_SLOT, Material.COMPARATOR));
         EntityEditorLayout settingsLayout = guiLayouts.loadEntityEditor(
-                MODULE, SETTINGS_LAYOUT, EntityEditorLayout.codeDefault(SETTINGS_PROPERTY_SLOTS, SETTINGS_BACK_SLOT));
+                MODULE, SETTINGS_LAYOUT, EditorLayoutDefaults.backOnly(SETTINGS_PROPERTY_SLOTS, SETTINGS_BACK_SLOT));
         this.settings = EntityEditorView.builder()
                 .menus(menus)
                 .guiText(guiText)

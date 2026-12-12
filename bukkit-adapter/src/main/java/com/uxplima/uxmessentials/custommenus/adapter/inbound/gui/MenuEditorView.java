@@ -19,6 +19,7 @@ import com.uxplima.uxmessentials.custommenus.adapter.MenuEditorService;
 import com.uxplima.uxmessentials.custommenus.adapter.MenuEditorService.EditOutcome;
 import com.uxplima.uxmessentials.custommenus.domain.CustomMenusMessageKey;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.DescribedSetting;
+import com.uxplima.uxmessentials.shared.adapter.inbound.gui.EditorLayoutDefaults;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.EntityListLayout;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.EntityListView;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiLayouts;
@@ -111,7 +112,7 @@ public final class MenuEditorView {
         EntityEditorLayout overviewLayout = guiLayouts.loadEntityEditor(
                 MODULE,
                 OVERVIEW_LAYOUT,
-                EntityEditorLayout.withDelete(OVERVIEW_PROPERTY_SLOTS, OVERVIEW_BACK_SLOT, OVERVIEW_DELETE_SLOT));
+                EditorLayoutDefaults.withDelete(OVERVIEW_PROPERTY_SLOTS, OVERVIEW_BACK_SLOT, OVERVIEW_DELETE_SLOT));
         this.overview = EntityEditorView.<String>builder()
                 .menus(menus)
                 .guiText(guiText)

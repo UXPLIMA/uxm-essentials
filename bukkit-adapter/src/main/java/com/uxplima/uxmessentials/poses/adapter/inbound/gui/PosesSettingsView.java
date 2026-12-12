@@ -11,6 +11,7 @@ import com.uxplima.uxmessentials.poses.application.PoseSessions;
 import com.uxplima.uxmessentials.poses.application.TogglePlayerSit;
 import com.uxplima.uxmessentials.poses.application.port.PlayerSitPreferences;
 import com.uxplima.uxmessentials.poses.domain.PosesMessageKey;
+import com.uxplima.uxmessentials.shared.adapter.inbound.gui.EditorLayoutDefaults;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiLayouts;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiText;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.SettingsPanelView;
@@ -64,7 +65,7 @@ public final class PosesSettingsView {
         Objects.requireNonNull(preferences, "preferences");
         Objects.requireNonNull(togglePlayerSit, "togglePlayerSit");
         EntityEditorLayout layout =
-                guiLayouts.loadEntityEditor(MODULE, LAYOUT, EntityEditorLayout.codeDefault(List.of(11, 15), 22));
+                guiLayouts.loadEntityEditor(MODULE, LAYOUT, EditorLayoutDefaults.backOnly(List.of(11, 15), 22));
         this.panel = SettingsPanelView.builder()
                 .guiText(guiText)
                 .menus(menus)

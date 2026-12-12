@@ -10,6 +10,7 @@ import org.bukkit.entity.Player;
 import com.uxplima.uxmessentials.scoreboard.application.ToggleScoreboard;
 import com.uxplima.uxmessentials.scoreboard.application.port.ScoreboardVisibilityStore;
 import com.uxplima.uxmessentials.scoreboard.domain.ScoreboardMessageKey;
+import com.uxplima.uxmessentials.shared.adapter.inbound.gui.EditorLayoutDefaults;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiLayouts;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiText;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.SettingsPanelView;
@@ -61,7 +62,7 @@ public final class ScoreboardSettingsView {
         Objects.requireNonNull(menus, "menus");
 
         EntityEditorLayout layout = guiLayouts.loadEntityEditor(
-                MODULE, PANEL_LAYOUT, EntityEditorLayout.codeDefault(List.of(VISIBILITY_SLOT), 22));
+                MODULE, PANEL_LAYOUT, EditorLayoutDefaults.backOnly(List.of(VISIBILITY_SLOT), 22));
         this.panel = SettingsPanelView.builder()
                 .guiText(guiText)
                 .menus(menus)
