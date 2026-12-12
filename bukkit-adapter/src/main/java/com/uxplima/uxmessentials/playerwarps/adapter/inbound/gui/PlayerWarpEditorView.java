@@ -24,6 +24,7 @@ import com.uxplima.uxmessentials.playerwarps.domain.PlayerwarpsMessageKey;
 import com.uxplima.uxmessentials.playerwarps.domain.WarpAccess;
 import com.uxplima.uxmessentials.playerwarps.domain.WarpEffects;
 import com.uxplima.uxmessentials.playerwarps.domain.WarpTimingOverrides;
+import com.uxplima.uxmessentials.shared.adapter.inbound.gui.DescribedSetting;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiText;
 import com.uxplima.uxmessentials.shared.adapter.outbound.BukkitRefs;
 import com.uxplima.uxmessentials.shared.application.port.Messages;
@@ -108,9 +109,10 @@ public final class PlayerWarpEditorView {
                 .guiText(guiText)
                 .layout(layout)
                 .title(this::title)
-                .valueLore(PlayerwarpsMessageKey.PWARP_GUI_EDITOR_VALUE_LORE.key())
+                // Every property draws its own lore line (DescribedSetting), so the editor's shared one is never read.
+                .valueLore("")
                 .backName(PlayerwarpsMessageKey.PWARP_GUI_EDITOR_BACK.key())
-                .properties(this::properties)
+                .properties(owned -> DescribedSetting.all(guiText, properties(owned)))
                 .onBack(player -> onBack.accept(player, BukkitRefs.toRef(player)))
                 .onDelete(
                         PlayerwarpsMessageKey.PWARP_GUI_EDITOR_DELETE.key(),

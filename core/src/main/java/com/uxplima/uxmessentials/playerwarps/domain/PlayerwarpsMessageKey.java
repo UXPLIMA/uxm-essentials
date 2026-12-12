@@ -344,28 +344,37 @@ public enum PlayerwarpsMessageKey implements MessageKey {
 
     // management GUI, editor frame
     PWARP_GUI_EDITOR_TITLE("pwarp.gui.editor.title"),
-    PWARP_GUI_EDITOR_VALUE_LORE("pwarp.gui.editor.value-lore"),
     PWARP_GUI_EDITOR_BACK("pwarp.gui.editor.back"),
     PWARP_GUI_EDITOR_DELETE("pwarp.gui.editor.delete"),
     PWARP_GUI_EDITOR_DELETE_CONFIRM("pwarp.gui.editor.delete-confirm"),
 
     // management GUI, properties
     PWARP_GUI_PROP_NAME("pwarp.gui.prop.name"),
+    PWARP_GUI_PROP_NAME_LORE("pwarp.gui.prop.name-lore"),
     PWARP_GUI_PROP_NAME_PROMPT("pwarp.gui.prop.name-prompt"),
     PWARP_GUI_PROP_MOVE("pwarp.gui.prop.move"),
+    PWARP_GUI_PROP_MOVE_LORE("pwarp.gui.prop.move-lore"),
     PWARP_GUI_PROP_ICON("pwarp.gui.prop.icon"),
+    PWARP_GUI_PROP_ICON_LORE("pwarp.gui.prop.icon-lore"),
     PWARP_GUI_PROP_ICON_PROMPT("pwarp.gui.prop.icon-prompt"),
     PWARP_GUI_PROP_VISIBILITY("pwarp.gui.prop.visibility"),
+    PWARP_GUI_PROP_VISIBILITY_LORE("pwarp.gui.prop.visibility-lore"),
     PWARP_GUI_PROP_DEPARTURE_SOUND("pwarp.gui.prop.departure-sound"),
+    PWARP_GUI_PROP_DEPARTURE_SOUND_LORE("pwarp.gui.prop.departure-sound-lore"),
     PWARP_GUI_PROP_DEPARTURE_SOUND_PROMPT("pwarp.gui.prop.departure-sound-prompt"),
     PWARP_GUI_PROP_ARRIVAL_SOUND("pwarp.gui.prop.arrival-sound"),
+    PWARP_GUI_PROP_ARRIVAL_SOUND_LORE("pwarp.gui.prop.arrival-sound-lore"),
     PWARP_GUI_PROP_ARRIVAL_SOUND_PROMPT("pwarp.gui.prop.arrival-sound-prompt"),
     PWARP_GUI_PROP_DEPARTURE_PARTICLE("pwarp.gui.prop.departure-particle"),
+    PWARP_GUI_PROP_DEPARTURE_PARTICLE_LORE("pwarp.gui.prop.departure-particle-lore"),
     PWARP_GUI_PROP_DEPARTURE_PARTICLE_PROMPT("pwarp.gui.prop.departure-particle-prompt"),
     PWARP_GUI_PROP_ARRIVAL_PARTICLE("pwarp.gui.prop.arrival-particle"),
+    PWARP_GUI_PROP_ARRIVAL_PARTICLE_LORE("pwarp.gui.prop.arrival-particle-lore"),
     PWARP_GUI_PROP_ARRIVAL_PARTICLE_PROMPT("pwarp.gui.prop.arrival-particle-prompt"),
     PWARP_GUI_PROP_WARMUP("pwarp.gui.prop.warmup"),
+    PWARP_GUI_PROP_WARMUP_LORE("pwarp.gui.prop.warmup-lore"),
     PWARP_GUI_PROP_COOLDOWN("pwarp.gui.prop.cooldown"),
+    PWARP_GUI_PROP_COOLDOWN_LORE("pwarp.gui.prop.cooldown-lore"),
 
     // management GUI. Shared value words and selectors
     PWARP_GUI_VALUE_NONE("pwarp.gui.value.none"),
