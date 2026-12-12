@@ -14,6 +14,7 @@ import net.kyori.adventure.text.Component;
 
 import com.uxplima.uxmessentials.moderation.domain.ModerationMessageKey;
 import com.uxplima.uxmessentials.moderation.domain.SanctionDuration;
+import com.uxplima.uxmessentials.shared.adapter.inbound.gui.DescribedSetting;
 import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiText;
 import com.uxplima.uxmessentials.shared.adapter.outbound.BukkitRefs;
 import com.uxplima.uxmessentials.shared.application.port.Scheduler;
@@ -69,9 +70,10 @@ public final class PunishmentDetailView {
                 .layout(layout)
                 .title((viewer, p) -> guiText.text(
                         viewer, ModerationMessageKey.MOD_GUI_DETAIL_TITLE.key(), Map.of("player", p.targetName())))
-                .valueLore(ModerationMessageKey.MOD_GUI_DETAIL_VALUE_LORE.key())
+                // Every property draws its own lore line (DescribedSetting), so the editor's shared one is never read.
+                .valueLore("")
                 .backName(ModerationMessageKey.MOD_GUI_DETAIL_BACK.key())
-                .properties(punishment -> properties(punishment, onHistory))
+                .properties(punishment -> DescribedSetting.all(guiText, properties(punishment, onHistory)))
                 .onBack(player -> onBack.accept(player, BukkitRefs.toRef(player)))
                 .onDelete(
                         ModerationMessageKey.MOD_GUI_DETAIL_REVOKE.key(),
@@ -119,7 +121,8 @@ public final class PunishmentDetailView {
                 new ModerationActionProperty(
                         ModerationMessageKey.MOD_GUI_DETAIL_HISTORY,
                         Material.BOOKSHELF,
-                        viewer -> plain(viewer, ModerationMessageKey.MOD_GUI_DETAIL_HISTORY_HINT),
+                        // The tile's own click line says what a click does; there is no value to show.
+                        viewer -> "",
                         (player, reopen) -> onHistory.accept(player, punishment)));
     }
 
