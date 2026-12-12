@@ -153,7 +153,7 @@ public final class MenuRequirementsView {
     private EditableProperty denyRow(ReqTarget target) {
         return new MenuOpenerProperty(
                 CustomMenusMessageKey.MENU_ACTION_EDITOR_DENY,
-                Material.BARRIER,
+                Material.REDSTONE_TORCH,
                 viewer -> Integer.toString(deny(target).size()),
                 context -> openDeny(context, target));
     }
