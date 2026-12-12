@@ -84,7 +84,10 @@ public enum CommunicationMessageKey implements MessageKey {
     ANNOUNCE_EDITOR_LIST_PREV("communication.announce.editor.list-prev"),
     ANNOUNCE_EDITOR_LIST_NEXT("communication.announce.editor.list-next"),
     ANNOUNCE_EDITOR_LIST_CREATE("communication.announce.editor.list-create"),
+    ANNOUNCE_EDITOR_LIST_CREATE_LORE("communication.announce.editor.list-create-lore"),
     ANNOUNCE_EDITOR_LIST_CREATE_PROMPT("communication.announce.editor.list-create-prompt"),
+    ANNOUNCE_EDITOR_LIST_EMPTY_NAME("communication.announce.editor.list-empty-name"),
+    ANNOUNCE_EDITOR_LIST_EMPTY_LORE("communication.announce.editor.list-empty-lore"),
     ANNOUNCE_EDITOR_ENTRY_NAME("communication.announce.editor.entry-name"),
     ANNOUNCE_EDITOR_ENTRY_LORE("communication.announce.editor.entry-lore"),
     ANNOUNCE_EDITOR_CREATED("communication.announce.editor.created"),
@@ -128,6 +131,7 @@ public enum CommunicationMessageKey implements MessageKey {
     // shown for a setting deferring to the file default, and the two settings (default interval, min-players) with
     // their anvil prompts.
     ANNOUNCE_SETTINGS_BUTTON("communication.announce.settings.button"),
+    ANNOUNCE_SETTINGS_BUTTON_LORE("communication.announce.settings.button-lore"),
     ANNOUNCE_SETTINGS_TITLE("communication.announce.settings.title"),
     ANNOUNCE_SETTINGS_BACK("communication.announce.settings.back"),
     ANNOUNCE_SETTINGS_VALUE_LORE("communication.announce.settings.value-lore"),

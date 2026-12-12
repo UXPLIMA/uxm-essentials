@@ -352,6 +352,7 @@ public enum ModerationMessageKey implements MessageKey {
     MOD_GUI_JAIL_LIST_PREV("moderation.gui.jail.list-prev"),
     MOD_GUI_JAIL_LIST_NEXT("moderation.gui.jail.list-next"),
     MOD_GUI_JAIL_LIST_CREATE("moderation.gui.jail.list-create"),
+    MOD_GUI_JAIL_LIST_CREATE_LORE("moderation.gui.jail.list-create-lore"),
     MOD_GUI_JAIL_LIST_ENTRY_NAME("moderation.gui.jail.list-entry-name"),
     MOD_GUI_JAIL_LIST_ENTRY_LORE("moderation.gui.jail.list-entry-lore"),
     MOD_GUI_JAIL_LOCATION_UNKNOWN("moderation.gui.jail.location-unknown"),

@@ -195,8 +195,17 @@ public final class AnnouncementEditorView {
                 .entities(store::all)
                 .iconRenderer(this::listIcon)
                 .onSelect((player, announcement) -> editor.open(player, announcement))
-                .onCreate(CommunicationMessageKey.ANNOUNCE_EDITOR_LIST_CREATE, this::promptCreate)
-                .onAction(CommunicationMessageKey.ANNOUNCE_SETTINGS_BUTTON, this::openSettings)
+                .emptyTile(
+                        CommunicationMessageKey.ANNOUNCE_EDITOR_LIST_EMPTY_NAME,
+                        CommunicationMessageKey.ANNOUNCE_EDITOR_LIST_EMPTY_LORE)
+                .onCreate(
+                        CommunicationMessageKey.ANNOUNCE_EDITOR_LIST_CREATE,
+                        CommunicationMessageKey.ANNOUNCE_EDITOR_LIST_CREATE_LORE,
+                        this::promptCreate)
+                .onAction(
+                        CommunicationMessageKey.ANNOUNCE_SETTINGS_BUTTON,
+                        CommunicationMessageKey.ANNOUNCE_SETTINGS_BUTTON_LORE,
+                        this::openSettings)
                 .build();
     }
 

@@ -146,7 +146,11 @@ public final class MenuEditorView {
                 .entities(menuNames)
                 .iconRenderer(this::listIcon)
                 .onSelect((player, id) -> overview.open(player, id))
-                .onCreate(CustomMenusMessageKey.MENU_EDITOR_CREATE, this::promptCreate)
+                .emptyTile(CustomMenusMessageKey.MENU_EDITOR_EMPTY_NAME, CustomMenusMessageKey.MENU_EDITOR_EMPTY_LORE)
+                .onCreate(
+                        CustomMenusMessageKey.MENU_EDITOR_CREATE,
+                        CustomMenusMessageKey.MENU_EDITOR_CREATE_LORE,
+                        this::promptCreate)
                 .build();
     }
 
