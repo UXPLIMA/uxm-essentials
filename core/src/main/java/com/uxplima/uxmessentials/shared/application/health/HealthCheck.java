@@ -1,0 +1,28 @@
+package com.uxplima.uxmessentials.shared.application.health;
+
+public interface HealthCheck {
+
+    String name();
+
+    HealthResult check();
+
+    default HealthCheck safe() {
+        HealthCheck delegate = this;
+        return new HealthCheck() {
+            @Override
+            public String name() {
+                return delegate.name();
+            }
+
+            @Override
+            public HealthResult check() {
+                try {
+                    return delegate.check();
+                } catch (RuntimeException probeFailure) {
+                    String detail = probeFailure.getMessage();
+                    return HealthResult.fail("check errored: " + (detail == null ? probeFailure : detail));
+                }
+            }
+        };
+    }
+}

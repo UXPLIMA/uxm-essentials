@@ -1,0 +1,75 @@
+package com.uxplima.uxmessentials.itemworld.adapter.inbound.command;
+
+import java.util.Optional;
+
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.Damageable;
+import org.bukkit.inventory.meta.ItemMeta;
+
+import io.papermc.paper.command.brigadier.CommandSourceStack;
+import io.papermc.paper.command.brigadier.Commands;
+
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.tree.LiteralCommandNode;
+import com.uxplima.uxmessentials.itemworld.adapter.ItemworldServices;
+import com.uxplima.uxmessentials.itemworld.domain.ItemworldMessageKey;
+import com.uxplima.uxmessentials.itemworld.domain.SubFeatureGroup;
+import com.uxplima.uxmessentials.shared.adapter.inbound.command.CommandRegistration;
+import com.uxplima.uxmessentials.shared.application.permission.ItemworldPermissions;
+import com.uxplima.uxmlib.command.Gate;
+import com.uxplima.uxmlib.item.ItemBuilder;
+import org.jspecify.annotations.NullMarked;
+
+@NullMarked
+public final class RepairCommand extends ItemworldCommandSupport implements CommandRegistration {
+
+    private static final String PERMISSION = ItemworldPermissions.REPAIR_ITEMWORLD;
+
+    public RepairCommand(ItemworldServices services) {
+        super(services, "repair", SubFeatureGroup.ITEM_UTILS, "Repair the held item.");
+    }
+
+    @Override
+    public LiteralCommandNode<CommandSourceStack> build() {
+        return Commands.literal(literal())
+                .requires(Gate.permission(PERMISSION))
+                .executes(this::run)
+                .build();
+    }
+
+    @Override
+    public String description() {
+        return describe();
+    }
+
+    private int run(CommandContext<CommandSourceStack> ctx) {
+        if (!enabled(ctx)) {
+            return Command.SINGLE_SUCCESS;
+        }
+        Player player = player(ctx);
+        if (player == null) {
+            return Command.SINGLE_SUCCESS;
+        }
+        Optional<ItemStack> held = heldItem(ctx, player);
+        if (held.isEmpty()) {
+            return Command.SINGLE_SUCCESS;
+        }
+        repair(ctx, player, held.get());
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private void repair(CommandContext<CommandSourceStack> ctx, Player player, ItemStack hand) {
+        ItemMeta meta = hand.getItemMeta();
+        if (!(meta instanceof Damageable damageable) || !damageable.hasDamage()) {
+            reply(ctx, ItemworldMessageKey.REPAIR_NOTHING);
+            return;
+        }
+        services.kernel().scheduler().onEntity(ref(player), () -> {
+            ItemStack repaired = ItemBuilder.from(hand).damage(0).build();
+            player.getInventory().setItemInMainHand(repaired);
+            reply(ctx, ItemworldMessageKey.REPAIR_DONE);
+        });
+    }
+}

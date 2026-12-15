@@ -1,0 +1,71 @@
+package com.uxplima.uxmessentials.playerwarps.adapter.inbound.command;
+
+import org.bukkit.entity.Player;
+
+import io.papermc.paper.command.brigadier.CommandSourceStack;
+import io.papermc.paper.command.brigadier.Commands;
+
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.tree.LiteralCommandNode;
+import com.uxplima.uxmessentials.playerwarps.adapter.PlayerWarpServices;
+import com.uxplima.uxmessentials.shared.adapter.inbound.command.CommandRegistration;
+import com.uxplima.uxmessentials.shared.adapter.inbound.command.CommandSuggestions;
+import com.uxplima.uxmessentials.shared.adapter.inbound.command.OffTickNames;
+import com.uxplima.uxmessentials.shared.application.permission.DestinationPermissions;
+import com.uxplima.uxmessentials.shared.application.port.Messages;
+import com.uxplima.uxmessentials.shared.domain.PlayerRef;
+import com.uxplima.uxmlib.command.Gate;
+import org.jspecify.annotations.NullMarked;
+
+@NullMarked
+public final class PlayerWarpsCommand extends PlayerWarpCommandSupport implements CommandRegistration {
+
+    private static final String PERMISSION = DestinationPermissions.PWARP_LIST;
+
+    private final OffTickNames names;
+
+    public PlayerWarpsCommand(PlayerWarpServices services, Messages messages) {
+        super(services, messages);
+        this.names = new OffTickNames(services.players(), services.scheduler(), feedback);
+    }
+
+    @Override
+    public LiteralCommandNode<CommandSourceStack> build() {
+        return Commands.literal("pwarps")
+                .requires(Gate.permission(PERMISSION))
+                .then(CommandSuggestions.playerArgument("player").executes(this::listOther))
+                .executes(this::listOwn)
+                .build();
+    }
+
+    @Override
+    public String description() {
+        return "List your warps or a player's public warps.";
+    }
+
+    private int listOwn(CommandContext<CommandSourceStack> ctx) {
+        Player sender = player(ctx);
+        if (sender == null) {
+            return 0;
+        }
+        PlayerRef viewer = ref(sender);
+        services.scheduler().async(() -> services.listPlayerWarps().own(viewer));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private int listOther(CommandContext<CommandSourceStack> ctx) {
+        Player sender = player(ctx);
+        if (sender == null) {
+            return 0;
+        }
+        String ownerName = ctx.getArgument("player", String.class);
+        PlayerRef viewer = ref(sender);
+        names.resolve(
+                sender,
+                ownerName,
+                match -> unknownPlayer(sender, ownerName, match),
+                resolved -> services.listPlayerWarps().publicOf(viewer, resolved, resolved.name()));
+        return Command.SINGLE_SUCCESS;
+    }
+}

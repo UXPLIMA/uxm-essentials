@@ -1,0 +1,97 @@
+package com.uxplima.uxmessentials.messaging.domain;
+
+import com.uxplima.uxmessentials.shared.domain.message.MessageKey;
+
+public enum MessagingMessageKey implements MessageKey {
+    MSG_SENT("msg.sent"),
+    MSG_RECEIVED("msg.received"),
+    MSG_SPY("msg.spy"),
+    MSG_SELF("msg.self"),
+    MSG_TARGET_OFFLINE("msg.target-offline"),
+    MSG_TOGGLED_OFF("msg.toggled-off"),
+    MSG_MUTED("msg.muted"),
+    MSG_MUTE_UNCHECKED("msg.mute-unchecked"),
+    MSG_IGNORED("msg.ignored"),
+    MSG_NO_REPLY_TARGET("msg.no-reply-target"),
+    MSG_TARGET_AFK("msg.target-afk"),
+    MSG_SENT_TO_MAIL("msg.sent-to-mail"),
+
+    MSG_TOGGLE_ON("msg.toggle-on"),
+    MSG_TOGGLE_OFF("msg.toggle-off"),
+
+    REPLY_TOGGLE_ON("msg.rtoggle-on"),
+    REPLY_TOGGLE_OFF("msg.rtoggle-off"),
+
+    IGNORE_ADDED("ignore.added"),
+    IGNORE_REMOVED("ignore.removed"),
+    IGNORE_SELF("ignore.self"),
+    IGNORE_NOT_IGNORED("ignore.not-ignored"),
+    IGNORE_LIST_HEADER("ignore.list.header"),
+    IGNORE_LIST_ENTRY("ignore.list.entry"),
+    IGNORE_LIST_EMPTY("ignore.list.empty"),
+
+    SOCIALSPY_ON("socialspy.on"),
+    SOCIALSPY_OFF("socialspy.off"),
+    SOCIALSPY_WATCHING("socialspy.watching"),
+    SOCIALSPY_UNWATCHED("socialspy.unwatched"),
+
+    MAIL_SENT("mail.sent"),
+    MAIL_SELF("mail.self"),
+    MAIL_NEW_NOTIFY("mail.new-notify"),
+    MAIL_UNREAD_JOIN("mail.unread-join"),
+    MAIL_READ_HEADER("mail.read.header"),
+    MAIL_READ_ENTRY("mail.read.entry"),
+    MAIL_EMPTY("mail.empty"),
+    MAIL_CLEARED("mail.cleared"),
+    MAIL_SENDALL_DONE("mail.sendall"),
+
+    HELPOP_SENT("helpop.sent"),
+    HELPOP_RECEIVED("helpop.received"),
+    HELPOP_RECEIVED_REMOTE("helpop.received-remote"),
+    HELPOP_NO_STAFF("helpop.no-staff"),
+
+    GUI_SETTINGS_TITLE("messaging.gui.settings.title"),
+    GUI_SETTINGS_ACCEPT("messaging.gui.settings.accept"),
+    GUI_SETTINGS_ACCEPT_LORE("messaging.gui.settings.accept-lore"),
+    GUI_SETTINGS_SOCIALSPY("messaging.gui.settings.socialspy"),
+    GUI_SETTINGS_SOCIALSPY_LORE("messaging.gui.settings.socialspy-lore"),
+    GUI_SETTINGS_VALUE_ON("messaging.gui.settings.value-on"),
+    GUI_SETTINGS_VALUE_OFF("messaging.gui.settings.value-off"),
+
+    GUI_IGNORE_TITLE("messaging.gui.ignore.title"),
+    GUI_IGNORE_PREV("messaging.gui.ignore.prev"),
+    GUI_IGNORE_NEXT("messaging.gui.ignore.next"),
+    GUI_IGNORE_EMPTY_NAME("messaging.gui.ignore.empty-name"),
+    GUI_IGNORE_EMPTY_LORE("messaging.gui.ignore.empty-lore"),
+    GUI_IGNORE_ENTRY_NAME("messaging.gui.ignore.entry-name"),
+    GUI_IGNORE_ENTRY_LORE("messaging.gui.ignore.entry-lore"),
+    GUI_IGNORE_ADD("messaging.gui.ignore.add"),
+    GUI_IGNORE_ADD_LORE("messaging.gui.ignore.add-lore"),
+    GUI_IGNORE_ADD_PROMPT("messaging.gui.ignore.add-prompt"),
+
+    GUI_MAIL_TITLE("messaging.gui.mail.title"),
+    GUI_MAIL_PREV("messaging.gui.mail.prev"),
+    GUI_MAIL_NEXT("messaging.gui.mail.next"),
+    GUI_MAIL_EMPTY_NAME("messaging.gui.mail.empty-name"),
+    GUI_MAIL_EMPTY_LORE("messaging.gui.mail.empty-lore"),
+    GUI_MAIL_ENTRY_NAME("messaging.gui.mail.entry-name"),
+    GUI_MAIL_ENTRY_LORE("messaging.gui.mail.entry-lore"),
+    GUI_MAIL_CLEAR("messaging.gui.mail.clear"),
+    GUI_MAIL_CLEAR_LORE("messaging.gui.mail.clear-lore"),
+    GUI_MAIL_CLEAR_CONFIRM("messaging.gui.mail.clear-confirm"),
+    GUI_MAIL_DETAIL_TITLE("messaging.gui.mail.detail-title"),
+    GUI_MAIL_DETAIL_NAME("messaging.gui.mail.detail-name"),
+    GUI_MAIL_DETAIL_LORE("messaging.gui.mail.detail-lore"),
+    GUI_MAIL_DETAIL_BACK("messaging.gui.mail.detail-back");
+
+    private final String key;
+
+    MessagingMessageKey(String key) {
+        this.key = key;
+    }
+
+    @Override
+    public String key() {
+        return key;
+    }
+}

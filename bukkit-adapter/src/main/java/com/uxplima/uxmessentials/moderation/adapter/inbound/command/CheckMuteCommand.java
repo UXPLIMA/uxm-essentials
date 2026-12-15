@@ -1,0 +1,93 @@
+package com.uxplima.uxmessentials.moderation.adapter.inbound.command;
+
+import java.util.Objects;
+import java.util.Optional;
+
+import org.bukkit.entity.Player;
+
+import io.papermc.paper.command.brigadier.CommandSourceStack;
+import io.papermc.paper.command.brigadier.Commands;
+
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.tree.LiteralCommandNode;
+import com.uxplima.uxmessentials.moderation.adapter.ModerationServices;
+import com.uxplima.uxmessentials.moderation.domain.ModerationMessageKey;
+import com.uxplima.uxmessentials.shared.adapter.inbound.command.CommandRegistration;
+import com.uxplima.uxmessentials.shared.adapter.inbound.command.CommandSuggestions;
+import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiText;
+import com.uxplima.uxmessentials.shared.application.permission.EnforcementPermissions;
+import com.uxplima.uxmessentials.shared.application.port.MessageSink;
+import com.uxplima.uxmessentials.shared.application.port.Messages;
+import com.uxplima.uxmessentials.shared.application.port.Scheduler;
+import com.uxplima.uxmessentials.shared.domain.PlayerRef;
+import com.uxplima.uxmlib.command.Gate;
+import com.uxplima.uxmlib.command.Sender;
+import com.uxplima.uxmlib.gui.input.TextInput;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
+
+@NullMarked
+public final class CheckMuteCommand extends ModerationCommandSupport implements CommandRegistration {
+
+    private static final String PERMISSION = EnforcementPermissions.MODERATION_CHECK;
+    private static final String INPUT_KEY = "moderation.check-mute";
+
+    private final Scheduler scheduler;
+    private final @Nullable CheckTargetPrompt prompt;
+
+    public CheckMuteCommand(
+            ModerationServices services,
+            Messages messages,
+            MessageSink sink,
+            Scheduler scheduler,
+            @Nullable GuiText guiText,
+            @Nullable TextInput textInput) {
+        super(services, messages, sink);
+        this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
+        this.prompt = (guiText == null || textInput == null)
+                ? null
+                : new CheckTargetPrompt(
+                        services,
+                        textInput,
+                        scheduler,
+                        messages,
+                        sink,
+                        INPUT_KEY,
+                        ModerationMessageKey.MOD_GUI_CHECK_MUTE_PROMPT,
+                        (actor, target) -> services.checkMute().show(actor, target));
+    }
+
+    @Override
+    public LiteralCommandNode<CommandSourceStack> build() {
+        return Commands.literal("checkmute")
+                .requires(Gate.permission(PERMISSION))
+                .then(CommandSuggestions.playerArgument("player").executes(this::run))
+                .build();
+    }
+
+    @Override
+    public String description() {
+        return "Check whether a player is muted.";
+    }
+
+    @Override
+    public Optional<Command<CommandSourceStack>> guiRoot() {
+        if (prompt == null) {
+            return Optional.empty();
+        }
+        return Optional.of(ctx -> {
+            if (Sender.audience(ctx.getSource()) instanceof Player sender) {
+                prompt.open(sender);
+            }
+            return Command.SINGLE_SUCCESS;
+        });
+    }
+
+    private int run(CommandContext<CommandSourceStack> ctx) {
+        PlayerRef actor = actor(ctx);
+        Optional<PlayerRef> target = targetByName(ctx, ctx.getArgument("player", String.class));
+        target.ifPresent(to -> scheduler.async(() -> services.checkMute().show(actor, to)));
+        return Command.SINGLE_SUCCESS;
+    }
+}

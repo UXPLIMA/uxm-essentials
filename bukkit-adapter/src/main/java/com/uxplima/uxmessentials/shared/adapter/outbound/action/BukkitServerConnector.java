@@ -1,0 +1,59 @@
+package com.uxplima.uxmessentials.shared.adapter.outbound.action;
+
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.Objects;
+
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
+
+import com.uxplima.uxmessentials.shared.application.port.Logger;
+import org.jspecify.annotations.NullMarked;
+
+@NullMarked
+public final class BukkitServerConnector implements ServerConnector {
+
+    private static final String CHANNEL = "BungeeCord";
+
+    private static final String CONNECT_SUBCHANNEL = "Connect";
+
+    private final Plugin plugin;
+    private final Logger log;
+
+    public BukkitServerConnector(Plugin plugin, Logger log) {
+        this.plugin = Objects.requireNonNull(plugin, "plugin");
+        this.log = Objects.requireNonNull(log, "log");
+        plugin.getServer().getMessenger().registerOutgoingPluginChannel(plugin, CHANNEL);
+    }
+
+    @Override
+    public boolean isAvailable() {
+        return plugin.getServer().getMessenger().isOutgoingChannelRegistered(plugin, CHANNEL);
+    }
+
+    @Override
+    public void connect(Player player, String server) {
+        Objects.requireNonNull(player, "player");
+        Objects.requireNonNull(server, "server");
+        if (!isAvailable()) {
+            log.warn("event=click_connect_skipped reason=channel_unregistered server={}", server);
+            return;
+        }
+        player.sendPluginMessage(plugin, CHANNEL, connectFrame(server));
+    }
+
+    public void close() {}
+
+    static byte[] connectFrame(String server) {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (DataOutputStream out = new DataOutputStream(bytes)) {
+            out.writeUTF(CONNECT_SUBCHANNEL);
+            out.writeUTF(server);
+        } catch (IOException impossible) {
+            throw new UncheckedIOException("encoding a BungeeCord Connect frame", impossible);
+        }
+        return bytes.toByteArray();
+    }
+}

@@ -1,0 +1,38 @@
+package com.uxplima.uxmessentials.messaging.application;
+
+import java.util.Map;
+import java.util.Objects;
+
+import com.uxplima.uxmessentials.messaging.application.port.IgnoreStore;
+import com.uxplima.uxmessentials.messaging.domain.IgnoreEntry;
+import com.uxplima.uxmessentials.messaging.domain.IgnoreList;
+import com.uxplima.uxmessentials.messaging.domain.MessagingMessageKey;
+import com.uxplima.uxmessentials.shared.application.message.Notifier;
+import com.uxplima.uxmessentials.shared.domain.PlayerRef;
+
+public final class ListIgnores {
+
+    private final IgnoreStore ignores;
+    private final Notifier notifier;
+
+    public ListIgnores(IgnoreStore ignores, Notifier notifier) {
+        this.ignores = Objects.requireNonNull(ignores, "ignores");
+        this.notifier = Objects.requireNonNull(notifier, "notifier");
+    }
+
+    public void list(PlayerRef owner) {
+        Objects.requireNonNull(owner, "owner");
+        IgnoreList list = ignores.load(owner);
+        if (list.size() == 0) {
+            notifier.send(owner, MessagingMessageKey.IGNORE_LIST_EMPTY);
+            return;
+        }
+        notifier.send(owner, MessagingMessageKey.IGNORE_LIST_HEADER, Map.of("count", Integer.toString(list.size())));
+        for (IgnoreEntry entry : list.entries()) {
+            notifier.send(
+                    owner,
+                    MessagingMessageKey.IGNORE_LIST_ENTRY,
+                    Map.of("player", entry.ignored().name()));
+        }
+    }
+}

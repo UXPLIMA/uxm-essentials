@@ -1,0 +1,230 @@
+package com.uxplima.uxmessentials.custommenus.adapter.inbound.gui;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
+import org.bukkit.Material;
+import org.bukkit.inventory.ItemStack;
+
+import com.uxplima.uxmessentials.custommenus.domain.CustomMenusMessageKey;
+import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiText;
+import com.uxplima.uxmessentials.shared.adapter.outbound.BukkitRefs;
+import com.uxplima.uxmessentials.shared.adapter.outbound.style.Tiles;
+import com.uxplima.uxmessentials.shared.application.port.Scheduler;
+import com.uxplima.uxmessentials.shared.domain.message.MessageKey;
+import com.uxplima.uxmlib.gui.input.InputRequest;
+import com.uxplima.uxmlib.gui.input.TextInput;
+import com.uxplima.uxmlib.item.ItemBuilder;
+import com.uxplima.uxmlib.menu.property.ChildClickHandler;
+import com.uxplima.uxmlib.menu.property.PropertyClick;
+import com.uxplima.uxmlib.menu.property.SelectorButton;
+import com.uxplima.uxmlib.menu.spec.Ref;
+import org.jspecify.annotations.NullMarked;
+
+@NullMarked
+public final class MenuRefListEditor {
+
+    private static final int ROWS = 6;
+
+    private static final List<Integer> ENTRY_SLOTS = entrySlots();
+
+    private static final int ADD_SLOT = 45;
+    private static final int BACK_SLOT = 49;
+
+    private static final Material ENTRY_ICON = Material.PAPER;
+    private static final Material ADD_ICON = Material.LIME_DYE;
+    private static final Material BACK_ICON = Material.FEATHER;
+    private static final Material FILLER = Material.GRAY_STAINED_GLASS_PANE;
+
+    private final GuiText guiText;
+    private final Scheduler scheduler;
+    private final TextInput textInput;
+    private final MenuIdPicker idPicker;
+    private final String inputKey;
+
+    public MenuRefListEditor(GuiText guiText, Scheduler scheduler, TextInput textInput, String inputKey) {
+        this.guiText = Objects.requireNonNull(guiText, "guiText");
+        this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
+        this.textInput = Objects.requireNonNull(textInput, "textInput");
+        this.idPicker = new MenuIdPicker(guiText);
+        this.inputKey = Objects.requireNonNull(inputKey, "inputKey");
+    }
+
+    void open(PropertyClick context, RefList list) {
+        Objects.requireNonNull(context, "context");
+        Objects.requireNonNull(list, "list");
+        List<Ref> refs = list.current().get();
+        List<SelectorButton> buttons = new ArrayList<>();
+        for (int i = 0; i < refs.size() && i < ENTRY_SLOTS.size(); i++) {
+            buttons.add(entryButton(context, list, refs.get(i), i, ENTRY_SLOTS.get(i)));
+        }
+        buttons.add(SelectorButton.of(ADD_SLOT, addIcon(context), () -> promptAdd(context, list)));
+        buttons.add(SelectorButton.of(BACK_SLOT, backIcon(context), list.back()));
+        context.opener()
+                .openSelector(
+                        context.viewer(),
+                        guiText.text(BukkitRefs.toRef(context.viewer()), list.title(), list.titleArgs()),
+                        ROWS,
+                        FILLER,
+                        buttons);
+    }
+
+    private SelectorButton entryButton(PropertyClick context, RefList list, Ref ref, int index, int slot) {
+        ChildClickHandler handler = (rightClick, shiftClick) -> {
+            if (shiftClick && !rightClick) {
+                promptEdit(context, list, index);
+            } else if (shiftClick) {
+                confirmRemove(context, list, index);
+            } else if (rightClick) {
+                move(context, list, index, 1);
+            } else {
+                move(context, list, index, -1);
+            }
+        };
+        return new SelectorButton(slot, refIcon(context, ref, slot), handler);
+    }
+
+    private void promptAdd(PropertyClick context, RefList list) {
+        idPicker.open(
+                context,
+                CustomMenusMessageKey.MENU_ACTION_EDITOR_PICK_TITLE,
+                list.catalogIds(),
+                id -> promptArg(context, list, id, -1),
+                () -> open(context, list));
+    }
+
+    private void promptEdit(PropertyClick context, RefList list, int index) {
+        idPicker.open(
+                context,
+                CustomMenusMessageKey.MENU_ACTION_EDITOR_PICK_TITLE,
+                list.catalogIds(),
+                id -> promptArg(context, list, id, index),
+                () -> open(context, list));
+    }
+
+    private void promptArg(PropertyClick context, RefList list, String id, int index) {
+        textInput.prompt(
+                context.viewer(),
+                InputRequest.of(inputKey, CustomMenusMessageKey.MENU_ACTION_EDITOR_ARG_PROMPT.key(), Map.of("id", id)),
+                arg -> applyRef(context, list, id, arg, index),
+                () -> open(context, list));
+    }
+
+    void applyRef(PropertyClick context, RefList list, String id, String arg, int index) {
+        Ref ref = isClear(arg) ? new Ref(id, Map.of()) : new Ref(id, Map.of("value", arg.strip()));
+        List<Ref> next = new ArrayList<>(list.current().get());
+        if (index >= 0 && index < next.size()) {
+            next.set(index, ref);
+        } else {
+            next.add(ref);
+        }
+        save(context, list, next);
+    }
+
+    private void confirmRemove(PropertyClick context, RefList list, int index) {
+        context.confirmOpener()
+                .openConfirm(
+                        context.viewer(),
+                        guiText.text(
+                                BukkitRefs.toRef(context.viewer()),
+                                CustomMenusMessageKey.MENU_ACTION_EDITOR_REMOVE_CONFIRM),
+                        () -> remove(context, list, index),
+                        () -> open(context, list));
+    }
+
+    private void remove(PropertyClick context, RefList list, int index) {
+        List<Ref> next = new ArrayList<>(list.current().get());
+        if (index >= 0 && index < next.size()) {
+            next.remove(index);
+            save(context, list, next);
+        } else {
+            open(context, list);
+        }
+    }
+
+    private void move(PropertyClick context, RefList list, int index, int direction) {
+        List<Ref> next = new ArrayList<>(list.current().get());
+        int target = index + direction;
+        if (index >= 0 && index < next.size() && target >= 0 && target < next.size()) {
+            next.add(target, next.remove(index));
+            save(context, list, next);
+        } else {
+            open(context, list);
+        }
+    }
+
+    private void save(PropertyClick context, RefList list, List<Ref> next) {
+        scheduler.async(() -> {
+            list.setter().accept(List.copyOf(next));
+            scheduler.onEntity(BukkitRefs.toRef(context.viewer()), () -> open(context, list));
+        });
+    }
+
+    private ItemStack refIcon(PropertyClick context, Ref ref, int position) {
+        return ItemBuilder.of(ENTRY_ICON)
+                .name(Tiles.blankName())
+                .lore(Tiles.titled(
+                        guiText.text(
+                                BukkitRefs.toRef(context.viewer()),
+                                CustomMenusMessageKey.MENU_ACTION_EDITOR_REF_NAME,
+                                Map.of("ref", refToken(ref))),
+                        guiText.text(
+                                BukkitRefs.toRef(context.viewer()), CustomMenusMessageKey.MENU_ACTION_EDITOR_REF_HINTS),
+                        position))
+                .build();
+    }
+
+    private ItemStack addIcon(PropertyClick context) {
+        return ItemBuilder.of(ADD_ICON)
+                .name(guiText.text(BukkitRefs.toRef(context.viewer()), CustomMenusMessageKey.MENU_ACTION_EDITOR_ADD))
+                .build();
+    }
+
+    private ItemStack backIcon(PropertyClick context) {
+        return ItemBuilder.of(BACK_ICON)
+                .name(guiText.text(BukkitRefs.toRef(context.viewer()), CustomMenusMessageKey.MENU_ACTION_EDITOR_BACK))
+                .build();
+    }
+
+    private static String refToken(Ref ref) {
+        String value = ref.value();
+        return value.isEmpty() ? ref.id() : ref.id() + ":" + value;
+    }
+
+    private static boolean isClear(String raw) {
+        String value = raw.strip();
+        return value.isEmpty()
+                || value.equals("-")
+                || value.equalsIgnoreCase("none")
+                || value.equalsIgnoreCase("clear");
+    }
+
+    private static List<Integer> entrySlots() {
+        List<Integer> slots = new ArrayList<>();
+        for (int slot = 0; slot < 45; slot++) {
+            slots.add(slot);
+        }
+        return List.copyOf(slots);
+    }
+
+    record RefList(
+            MessageKey title,
+            Map<String, String> titleArgs,
+            List<String> catalogIds,
+            Supplier<List<Ref>> current,
+            Consumer<List<Ref>> setter,
+            Runnable back) {
+        RefList {
+            Objects.requireNonNull(title, "title");
+            titleArgs = Map.copyOf(Objects.requireNonNull(titleArgs, "titleArgs"));
+            catalogIds = List.copyOf(Objects.requireNonNull(catalogIds, "catalogIds"));
+            Objects.requireNonNull(current, "current");
+            Objects.requireNonNull(setter, "setter");
+            Objects.requireNonNull(back, "back");
+        }
+    }
+}

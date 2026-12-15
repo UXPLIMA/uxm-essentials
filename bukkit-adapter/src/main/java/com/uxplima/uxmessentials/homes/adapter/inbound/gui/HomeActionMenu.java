@@ -1,0 +1,358 @@
+package com.uxplima.uxmessentials.homes.adapter.inbound.gui;
+
+import java.nio.file.Path;
+import java.time.format.DateTimeFormatter;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+
+import org.bukkit.entity.Player;
+
+import net.kyori.adventure.text.Component;
+
+import com.uxplima.uxmessentials.homes.application.DeleteHome;
+import com.uxplima.uxmessentials.homes.application.HomeHops;
+import com.uxplima.uxmessentials.homes.application.RelocateHome;
+import com.uxplima.uxmessentials.homes.application.RenameHome;
+import com.uxplima.uxmessentials.homes.application.SetHomeVisibility;
+import com.uxplima.uxmessentials.homes.application.TeleportHome;
+import com.uxplima.uxmessentials.homes.application.port.HomeRepository;
+import com.uxplima.uxmessentials.homes.domain.Home;
+import com.uxplima.uxmessentials.homes.domain.HomeLabel;
+import com.uxplima.uxmessentials.homes.domain.HomesMessageKey;
+import com.uxplima.uxmessentials.shared.adapter.inbound.gui.MenuText;
+import com.uxplima.uxmessentials.shared.adapter.outbound.BukkitRefs;
+import com.uxplima.uxmessentials.shared.adapter.outbound.EngineLog;
+import com.uxplima.uxmessentials.shared.adapter.outbound.style.StyledText;
+import com.uxplima.uxmessentials.shared.application.message.Notifier;
+import com.uxplima.uxmessentials.shared.application.permission.DestinationPermissions;
+import com.uxplima.uxmessentials.shared.application.port.ClaimService;
+import com.uxplima.uxmessentials.shared.application.port.Messages;
+import com.uxplima.uxmessentials.shared.application.port.Permissions;
+import com.uxplima.uxmessentials.shared.application.port.Scheduler;
+import com.uxplima.uxmessentials.shared.domain.PlayerRef;
+import com.uxplima.uxmessentials.shared.domain.Position;
+import com.uxplima.uxmessentials.shared.domain.claim.ClaimDecision;
+import com.uxplima.uxmessentials.shared.domain.message.MessageKey;
+import com.uxplima.uxmlib.gui.input.InputRequest;
+import com.uxplima.uxmlib.gui.input.TextInput;
+import com.uxplima.uxmlib.menu.Menus;
+import com.uxplima.uxmlib.menu.binding.MenuBindings;
+import com.uxplima.uxmlib.menu.runtime.MenuActionContext;
+import com.uxplima.uxmlib.menu.runtime.MenuContext;
+import com.uxplima.uxmlib.menu.spec.MenuSpecs;
+import org.jspecify.annotations.NullMarked;
+
+@NullMarked
+public final class HomeActionMenu {
+
+    public static final String SPEC_ID = "home-action";
+
+    private static final String SPEC_RESOURCE = "modules/homes/gui/home-action.conf";
+    private static final String BYPASS_UNSAFE_PERMISSION = DestinationPermissions.HOME_BYPASS_UNSAFE;
+    private static final String HOME_RENAME_INPUT_KEY = "home.rename";
+
+    private final Menus menus;
+    private final Messages messages;
+    private final Notifier notifier;
+    private final Permissions permissions;
+    private final Scheduler scheduler;
+    private final TeleportHome teleportHome;
+    private final DeleteHome deleteHome;
+    private final RelocateHome relocateHome;
+    private final RenameHome renameHome;
+    private final SetHomeVisibility setHomeVisibility;
+    private final HomeRepository repository;
+    private final TextInput textInput;
+    private final DateTimeFormatter dateFormat;
+    private final boolean confirmDelete;
+    private final boolean confirmRelocate;
+    private final boolean confirmUnsafeTeleport;
+    private final boolean blockUnsafeRelocate;
+    private final Predicate<Position> destinationUnsafe;
+    private final ClaimService claimService;
+    private final BiConsumer<Player, Home> openIconPicker;
+    private final BiConsumer<Player, Home> openInvitesMenu;
+    private final Consumer<Player> openList;
+    private final HomeHops hops;
+
+    public HomeActionMenu(Collaborators collaborators) {
+        this.menus = collaborators.menus();
+        this.messages = collaborators.messages();
+        this.notifier = collaborators.notifier();
+        this.permissions = collaborators.permissions();
+        this.scheduler = collaborators.scheduler();
+        this.teleportHome = collaborators.teleportHome();
+        this.deleteHome = collaborators.deleteHome();
+        this.relocateHome = collaborators.relocateHome();
+        this.renameHome = collaborators.renameHome();
+        this.setHomeVisibility = collaborators.setHomeVisibility();
+        this.repository = collaborators.repository();
+        this.textInput = collaborators.textInput();
+        this.dateFormat = collaborators.dateFormat();
+        this.confirmDelete = collaborators.confirmDelete();
+        this.confirmRelocate = collaborators.confirmRelocate();
+        this.confirmUnsafeTeleport = collaborators.confirmUnsafeTeleport();
+        this.blockUnsafeRelocate = collaborators.blockUnsafeRelocate();
+        this.destinationUnsafe = collaborators.destinationUnsafe();
+        this.claimService = collaborators.claimService();
+        this.openIconPicker = collaborators.openIconPicker();
+        this.openInvitesMenu = collaborators.openInvitesMenu();
+        this.openList = collaborators.openList();
+        this.hops = collaborators.hops();
+    }
+
+    public void register(
+            MenuBindings bindings, Path dataFolder, com.uxplima.uxmessentials.shared.application.port.Logger log) {
+        Objects.requireNonNull(bindings, "bindings");
+        Objects.requireNonNull(dataFolder, "dataFolder");
+        Objects.requireNonNull(log, "log");
+        MenuText.text(bindings, "home_name", ctx -> label(home(ctx)));
+        MenuText.text(
+                bindings, "home_world", ctx -> home(ctx).location().world().name());
+        MenuText.text(bindings, "home_server", ctx -> home(ctx).knownServer().orElse(hops.localServer()));
+        MenuText.text(
+                bindings, "home_x", ctx -> Integer.toString(home(ctx).location().blockX()));
+        MenuText.text(
+                bindings, "home_y", ctx -> Integer.toString(home(ctx).location().blockY()));
+        MenuText.text(
+                bindings, "home_z", ctx -> Integer.toString(home(ctx).location().blockZ()));
+        MenuText.text(
+                bindings, "home_created", ctx -> dateFormat.format(home(ctx).createdAt()));
+        bindings.condition("homes:home-public", (ctx, args) -> home(ctx).isPublic());
+        bindings.condition("homes:home-private", (ctx, args) -> !home(ctx).isPublic());
+        bindings.action("homes:teleport", this::handleTeleport);
+        bindings.action("homes:delete", this::handleDelete);
+        bindings.action("homes:relocate", this::handleRelocate);
+        bindings.action("homes:rename", this::rename);
+        bindings.action("homes:open-icons", ctx -> openIconPicker.accept(ctx.viewer(), home(ctx)));
+        bindings.action("homes:toggle-visibility", this::toggleVisibility);
+        bindings.action("homes:open-invites", ctx -> openInvitesMenu.accept(ctx.viewer(), home(ctx)));
+        bindings.action("homes:action-back", ctx -> openList.accept(ctx.player()));
+        menus.registerSpec(SPEC_ID, MenuSpecs.loadOrBundled(SPEC_RESOURCE, dataFolder, 3, EngineLog.of(log)));
+    }
+
+    public void open(Player viewer, Home home) {
+        Objects.requireNonNull(viewer, "viewer");
+        Objects.requireNonNull(home, "home");
+        menus.open(viewer, SPEC_ID, home);
+    }
+
+    private Home home(MenuContext ctx) {
+        return ctx.subject(Home.class);
+    }
+
+    private Home home(MenuActionContext ctx) {
+        return ctx.subject(Home.class);
+    }
+
+    private void handleTeleport(MenuActionContext ctx) {
+        Player player = ctx.player();
+        PlayerRef viewer = BukkitRefs.toRef(ctx.viewer());
+        Home home = home(ctx);
+        if (hops.routes(home)) {
+            doTeleport(player, viewer, home);
+            return;
+        }
+        scheduler.onRegion(home.location(), () -> {
+            ClaimDecision access = claimService.canAccess(viewer, home.location());
+            if (!access.allowed()) {
+                scheduler.onEntity(viewer, () -> {
+                    notifier.send(viewer, claimMessageKey(access));
+                    open(ctx.viewer(), home);
+                });
+                return;
+            }
+            if (!confirmUnsafeTeleport || permissions.has(viewer, BYPASS_UNSAFE_PERMISSION)) {
+                doTeleport(player, viewer, home);
+                return;
+            }
+            promptUnsafeOrTeleport(player, viewer, home);
+        });
+    }
+
+    private void promptUnsafeOrTeleport(Player player, PlayerRef viewer, Home home) {
+        boolean unsafe = destinationUnsafe.test(home.location());
+        scheduler.onEntity(viewer, () -> {
+            if (!unsafe) {
+                doTeleport(player, viewer, home);
+                return;
+            }
+            confirm(
+                    player,
+                    text(viewer, HomesMessageKey.HOME_CONFIRM_UNSAFE_TP, Map.of()),
+                    () -> doTeleport(player, viewer, home),
+                    () -> open(player, home));
+        });
+    }
+
+    private void doTeleport(Player player, PlayerRef viewer, Home home) {
+        player.closeInventory();
+        scheduler.async(() -> teleportHome.toSlot(viewer, home.slot()));
+    }
+
+    private void handleDelete(MenuActionContext ctx) {
+        PlayerRef viewer = BukkitRefs.toRef(ctx.viewer());
+        Home home = home(ctx);
+        if (confirmDelete) {
+            confirm(
+                    ctx.viewer(),
+                    text(viewer, HomesMessageKey.HOME_CONFIRM_DELETE, slotName(home)),
+                    () -> doDelete(viewer, home),
+                    () -> open(ctx.viewer(), home));
+        } else {
+            doDelete(viewer, home);
+        }
+    }
+
+    private void doDelete(PlayerRef viewer, Home home) {
+        scheduler.async(() -> {
+            deleteHome.delete(home.owner(), home.slot());
+            scheduler.onEntity(viewer, () -> openList.accept(playerFor(viewer)));
+        });
+    }
+
+    private void handleRelocate(MenuActionContext ctx) {
+        Player player = ctx.player();
+        PlayerRef viewer = BukkitRefs.toRef(ctx.viewer());
+        Home home = home(ctx);
+        Position at = com.uxplima.uxmessentials.shared.adapter.outbound.BukkitRefs.toPosition(
+                Objects.requireNonNull(player.getLocation(), "player location"));
+        if (confirmRelocate) {
+            confirm(
+                    ctx.viewer(),
+                    text(viewer, HomesMessageKey.HOME_CONFIRM_RELOCATE, slotName(home)),
+                    () -> doRelocate(ctx.viewer(), home, at),
+                    () -> open(ctx.viewer(), home));
+        } else {
+            doRelocate(ctx.viewer(), home, at);
+        }
+    }
+
+    private void doRelocate(Player viewer, Home home, Position at) {
+        scheduler.onRegion(at, () -> {
+            if (blockUnsafeRelocate
+                    && !permissions.has(BukkitRefs.toRef(viewer), BYPASS_UNSAFE_PERMISSION)
+                    && destinationUnsafe.test(at)) {
+                rejectRelocate(viewer, home, HomesMessageKey.HOME_UNSAFE_LOCATION);
+                return;
+            }
+            ClaimDecision decision = claimService.canPlace(BukkitRefs.toRef(viewer), at);
+            if (!decision.allowed()) {
+                rejectRelocate(viewer, home, claimMessageKey(decision));
+                return;
+            }
+            scheduler.async(() -> {
+                relocateHome.relocate(home.owner(), home.slot(), at);
+                scheduler.onEntity(BukkitRefs.toRef(viewer), () -> reopenFresh(viewer, home));
+            });
+        });
+    }
+
+    private void rejectRelocate(Player viewer, Home home, MessageKey key) {
+        scheduler.onEntity(BukkitRefs.toRef(viewer), () -> {
+            notifier.send(BukkitRefs.toRef(viewer), key);
+            open(viewer, home);
+        });
+    }
+
+    private void rename(MenuActionContext ctx) {
+        Player player = ctx.player();
+        Home home = home(ctx);
+        player.closeInventory();
+        textInput.prompt(
+                player,
+                InputRequest.of(HOME_RENAME_INPUT_KEY, HomesMessageKey.HOME_RENAME_PROMPT.key()),
+                text -> handleRenameInput(ctx.viewer(), home, text),
+                () -> open(ctx.viewer(), home));
+    }
+
+    public void handleRenameInput(Player viewer, Home home, String input) {
+        String text = input.strip();
+        if (text.isBlank() || text.length() > HomeLabel.MAX_LENGTH) {
+            notifier.send(BukkitRefs.toRef(viewer), HomesMessageKey.HOME_RENAME_TOO_LONG);
+            open(viewer, home);
+            return;
+        }
+        HomeLabel label = HomeLabel.of(text);
+        scheduler.async(() -> {
+            renameHome.rename(home.owner(), home.slot(), Optional.of(label));
+            scheduler.onEntity(BukkitRefs.toRef(viewer), () -> reopenFresh(viewer, home));
+        });
+    }
+
+    private void toggleVisibility(MenuActionContext ctx) {
+        PlayerRef viewer = BukkitRefs.toRef(ctx.viewer());
+        Home home = home(ctx);
+        scheduler.async(() -> {
+            setHomeVisibility.setVisibility(home.owner(), home.slot(), !home.isPublic());
+            scheduler.onEntity(viewer, () -> reopenFresh(ctx.viewer(), home));
+        });
+    }
+
+    private void reopenFresh(Player viewer, Home home) {
+        Home updated = repository.findSlot(home.owner(), home.slot()).orElse(home);
+        open(viewer, updated);
+    }
+
+    private void confirm(Player viewer, Component title, Runnable onConfirm, Runnable onCancel) {
+        menus.confirm(viewer, title, onConfirm, onCancel);
+    }
+
+    private Player playerFor(PlayerRef viewer) {
+        return Objects.requireNonNull(
+                org.bukkit.Bukkit.getPlayer(viewer.uuid()), "viewer must be online to reopen the grid");
+    }
+
+    private String label(Home home) {
+        return home.label()
+                .map(HomeLabel::value)
+                .orElseGet(() -> Integer.toString(home.slot().displayNumber()));
+    }
+
+    private Map<String, String> slotName(Home home) {
+        return Map.of("home", label(home), "slot", Integer.toString(home.slot().displayNumber()));
+    }
+
+    private Component text(PlayerRef viewer, MessageKey key, Map<String, String> placeholders) {
+        return StyledText.render(messages.resolve(viewer, key, placeholders));
+    }
+
+    private static HomesMessageKey claimMessageKey(ClaimDecision decision) {
+        return switch (decision) {
+            case DENIED_FOREIGN -> HomesMessageKey.HOME_CLAIM_FOREIGN;
+            case DENIED_REQUIRED -> HomesMessageKey.HOME_CLAIM_REQUIRED;
+            case DENIED_TOO_CLOSE -> HomesMessageKey.HOME_CLAIM_TOO_CLOSE;
+            case DENIED_ACCESS -> HomesMessageKey.HOME_CLAIM_ACCESS_DENIED;
+            case ALLOWED -> throw new IllegalArgumentException("ALLOWED is not a denial");
+        };
+    }
+
+    public record Collaborators(
+            Menus menus,
+            Messages messages,
+            Notifier notifier,
+            Permissions permissions,
+            Scheduler scheduler,
+            TeleportHome teleportHome,
+            DeleteHome deleteHome,
+            RelocateHome relocateHome,
+            RenameHome renameHome,
+            SetHomeVisibility setHomeVisibility,
+            HomeRepository repository,
+            TextInput textInput,
+            DateTimeFormatter dateFormat,
+            boolean confirmDelete,
+            boolean confirmRelocate,
+            boolean confirmUnsafeTeleport,
+            boolean blockUnsafeRelocate,
+            Predicate<Position> destinationUnsafe,
+            ClaimService claimService,
+            BiConsumer<Player, Home> openIconPicker,
+            BiConsumer<Player, Home> openInvitesMenu,
+            Consumer<Player> openList,
+            HomeHops hops) {}
+}

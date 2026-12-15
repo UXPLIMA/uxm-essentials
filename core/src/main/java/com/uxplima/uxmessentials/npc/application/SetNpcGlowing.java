@@ -1,0 +1,56 @@
+package com.uxplima.uxmessentials.npc.application;
+
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+
+import com.uxplima.uxmessentials.npc.application.port.NpcRepository;
+import com.uxplima.uxmessentials.npc.application.port.NpcView;
+import com.uxplima.uxmessentials.npc.domain.Npc;
+import com.uxplima.uxmessentials.npc.domain.NpcError;
+import com.uxplima.uxmessentials.npc.domain.NpcMessageKey;
+import com.uxplima.uxmessentials.npc.domain.NpcName;
+import com.uxplima.uxmessentials.shared.application.message.Notifier;
+import com.uxplima.uxmessentials.shared.domain.PlayerRef;
+import com.uxplima.uxmessentials.shared.domain.Result;
+import com.uxplima.uxmessentials.shared.domain.Unit;
+
+public final class SetNpcGlowing {
+
+    private final NpcRepository repository;
+    private final NpcView view;
+    private final Notifier notifier;
+
+    public SetNpcGlowing(NpcRepository repository, NpcView view, Notifier notifier) {
+        this.repository = Objects.requireNonNull(repository, "repository");
+        this.view = Objects.requireNonNull(view, "view");
+        this.notifier = Objects.requireNonNull(notifier, "notifier");
+    }
+
+    public Result<Unit, NpcError> setGlowing(PlayerRef actor, NpcName name, boolean glowing, String color) {
+        Objects.requireNonNull(actor, "actor");
+        Objects.requireNonNull(name, "name");
+        Optional<Npc> existing = repository.find(name);
+        if (existing.isEmpty()) {
+            notifier.send(actor, NpcError.NOT_FOUND.messageKey(), Map.of("name", name.value()));
+            return Result.err(NpcError.NOT_FOUND);
+        }
+        String trimmed = color == null || color.isBlank() ? null : color.strip();
+        Npc updated = existing.get().withGlowing(glowing).withGlowColor(glowing ? trimmed : null);
+        repository.save(updated);
+        view.render(updated);
+        feedback(actor, name, glowing, trimmed);
+        return Result.ok();
+    }
+
+    private void feedback(
+            PlayerRef actor, NpcName name, boolean glowing, @org.jspecify.annotations.Nullable String color) {
+        if (!glowing) {
+            notifier.send(actor, NpcMessageKey.NPC_GLOW_DISABLED, Map.of("name", name.value()));
+        } else if (color == null) {
+            notifier.send(actor, NpcMessageKey.NPC_GLOW_ENABLED, Map.of("name", name.value()));
+        } else {
+            notifier.send(actor, NpcMessageKey.NPC_GLOW_SET, Map.of("name", name.value(), "color", color));
+        }
+    }
+}

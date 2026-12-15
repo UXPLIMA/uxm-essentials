@@ -1,0 +1,122 @@
+package com.uxplima.uxmessentials.moderation.adapter.inbound.gui;
+
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Objects;
+
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+
+import com.uxplima.uxmessentials.moderation.adapter.ModerationServices;
+import com.uxplima.uxmessentials.moderation.domain.ModerationMessageKey;
+import com.uxplima.uxmessentials.shared.adapter.inbound.gui.EntityListLayout;
+import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiLayouts;
+import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiText;
+import com.uxplima.uxmessentials.shared.adapter.inbound.gui.PlayerPickerView;
+import com.uxplima.uxmessentials.shared.adapter.outbound.BukkitRefs;
+import com.uxplima.uxmessentials.shared.application.port.Logger;
+import com.uxplima.uxmessentials.shared.application.port.MessageSink;
+import com.uxplima.uxmessentials.shared.application.port.Messages;
+import com.uxplima.uxmessentials.shared.application.port.Scheduler;
+import com.uxplima.uxmessentials.shared.domain.PlayerRef;
+import com.uxplima.uxmlib.gui.input.TextInput;
+import com.uxplima.uxmlib.menu.Menus;
+import com.uxplima.uxmlib.menu.binding.MenuBindings;
+import org.jspecify.annotations.NullMarked;
+
+@NullMarked
+public final class JailGuiViews {
+
+    private static final String MODULE = "moderation";
+
+    private static final int CREATE_SLOT = 45;
+
+    private final JailGuiFlow flow;
+    private final JailListView jailList;
+    private final ModerationJailedMenu jailedPlayers;
+
+    private JailGuiViews(JailGuiFlow flow, JailListView jailList, ModerationJailedMenu jailedPlayers) {
+        this.flow = flow;
+        this.jailList = jailList;
+        this.jailedPlayers = jailedPlayers;
+    }
+
+    public static JailGuiViews create(
+            Menus menus,
+            MenuBindings menuBindings,
+            GuiText guiText,
+            Scheduler scheduler,
+            ModerationServices services,
+            com.uxplima.uxmessentials.moderation.application.port.Sanctions sanctions,
+            com.uxplima.uxmessentials.moderation.application.port.JailLocator jailLocator,
+            ModerationJailedMenu jailedPlayers,
+            PlayerPickerView picker,
+            com.uxplima.uxmessentials.shared.adapter.inbound.gui.DurationPickerView durations,
+            TextInput textInput,
+            Messages messages,
+            MessageSink sink,
+            GuiLayouts layouts,
+            Path dataFolder,
+            Logger log) {
+        Objects.requireNonNull(menus, "menus");
+        Objects.requireNonNull(menuBindings, "menuBindings");
+        Objects.requireNonNull(guiText, "guiText");
+        Objects.requireNonNull(scheduler, "scheduler");
+        Objects.requireNonNull(services, "services");
+        Objects.requireNonNull(sanctions, "sanctions");
+        Objects.requireNonNull(jailLocator, "jailLocator");
+        Objects.requireNonNull(jailedPlayers, "jailedPlayers");
+        Objects.requireNonNull(picker, "picker");
+        Objects.requireNonNull(durations, "durations");
+        Objects.requireNonNull(textInput, "textInput");
+        Objects.requireNonNull(messages, "messages");
+        Objects.requireNonNull(sink, "sink");
+        Objects.requireNonNull(layouts, "layouts");
+        Objects.requireNonNull(dataFolder, "dataFolder");
+        Objects.requireNonNull(log, "log");
+
+        EntityListLayout listLayout = layouts.loadEntityList(MODULE, "jail-list", jailListCodeDefault());
+
+        JailListView jailList = new JailListView(
+                menus, guiText, messages, scheduler, services, sanctions, jailLocator, textInput, listLayout);
+        jailList.register(menuBindings, dataFolder, log);
+        JailGuiFlow flow = new JailGuiFlow(menus, guiText, scheduler, services, picker, durations, messages, sink);
+        return new JailGuiViews(flow, jailList, jailedPlayers);
+    }
+
+    public void openHub(Player player, PlayerRef viewer) {
+        Objects.requireNonNull(player, "player");
+        Objects.requireNonNull(viewer, "viewer");
+        flow.open(player, viewer, footers());
+    }
+
+    public void openJailList(Player player, PlayerRef viewer) {
+        Objects.requireNonNull(player, "player");
+        Objects.requireNonNull(viewer, "viewer");
+        jailList.open(player, viewer);
+    }
+
+    public void openJailedPlayers(Player player, PlayerRef viewer) {
+        Objects.requireNonNull(player, "player");
+        Objects.requireNonNull(viewer, "viewer");
+        jailedPlayers.open(player);
+    }
+
+    private JailGuiFlow.Footers footers() {
+        return new JailGuiFlow.Footers(List.of(
+                new PlayerPickerView.FooterButton(
+                        ModerationMessageKey.MOD_GUI_JAIL_FOOTER_JAILS,
+                        ModerationMessageKey.MOD_GUI_JAIL_FOOTER_JAILS_LORE,
+                        Material.IRON_BARS,
+                        clicker -> jailList.open(clicker, BukkitRefs.toRef(clicker))),
+                new PlayerPickerView.FooterButton(
+                        ModerationMessageKey.MOD_GUI_JAIL_FOOTER_JAILED,
+                        ModerationMessageKey.MOD_GUI_JAIL_FOOTER_JAILED_LORE,
+                        Material.PLAYER_HEAD,
+                        clicker -> jailedPlayers.open(clicker))));
+    }
+
+    private static EntityListLayout jailListCodeDefault() {
+        return EntityListLayout.withCreate(Material.IRON_BARS, CREATE_SLOT, Material.ANVIL);
+    }
+}

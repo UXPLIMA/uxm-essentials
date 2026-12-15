@@ -1,0 +1,184 @@
+package com.uxplima.uxmessentials.migration.convert.ax;
+
+import java.sql.SQLException;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.stream.Stream;
+
+import com.uxplima.uxmessentials.migration.ImportPlan;
+import com.uxplima.uxmessentials.migration.ImportRecord;
+import com.uxplima.uxmessentials.migration.convert.ax.map.AxWarpMapper;
+import com.uxplima.uxmessentials.migration.convert.ax.parse.AxAccessRow;
+import com.uxplima.uxmessentials.migration.convert.ax.parse.AxPlayer;
+import com.uxplima.uxmessentials.migration.convert.ax.parse.AxRatingRow;
+import com.uxplima.uxmessentials.migration.convert.ax.parse.AxRowReaders;
+import com.uxplima.uxmessentials.migration.convert.ax.parse.AxTables;
+import com.uxplima.uxmessentials.migration.convert.ax.parse.AxVisitRow;
+import com.uxplima.uxmessentials.migration.convert.ax.parse.AxWarpRow;
+import com.uxplima.uxmessentials.migration.convert.jdbc.JdbcConnection;
+import com.uxplima.uxmessentials.migration.convert.jdbc.JdbcSource;
+import com.uxplima.uxmessentials.migration.convert.jdbc.RowMapper;
+import com.uxplima.uxmessentials.migration.convert.map.ImportedAccount;
+import com.uxplima.uxmessentials.migration.convert.map.ImportedPlayerWarp;
+import com.uxplima.uxmessentials.shared.application.port.Logger;
+import org.jspecify.annotations.NullMarked;
+
+@NullMarked
+final class AxPlayerWarpsPlan implements ImportPlan {
+
+    private final JdbcConnection connection;
+    private final AxWarpMapper mapper;
+    private final Logger log;
+
+    AxPlayerWarpsPlan(JdbcConnection connection, AxWarpMapper mapper, Logger log) {
+        this.connection = Objects.requireNonNull(connection, "connection");
+        this.mapper = Objects.requireNonNull(mapper, "mapper");
+        this.log = Objects.requireNonNull(log, "log");
+    }
+
+    @Override
+    public Stream<ImportRecord> records() {
+        Map<Integer, AxPlayer> players = playerMap();
+        Map<Integer, List<UUID>> whitelist = playerListMap(AxTables.SELECT_WHITELIST, players);
+        Map<Integer, List<UUID>> favourites = playerListMap(AxTables.SELECT_FAVOURITES, players);
+        Map<Integer, List<ImportedPlayerWarp.Ban>> bans = banMap(players);
+        Map<Integer, List<ImportedPlayerWarp.Rating>> ratings = ratingMap(players);
+        Map<Integer, AxVisitRow> visits = visitMap();
+        Stream<ImportRecord> accounts = players.values().stream()
+                .flatMap(player -> account(player).stream())
+                .map(ImportRecord.AccountRecord::new);
+        return Stream.concat(
+                accounts,
+                warpRows().stream()
+                        .flatMap(row -> mapWarp(row, players, whitelist, favourites, bans, ratings, visits)));
+    }
+
+    private Stream<ImportRecord> mapWarp(
+            AxWarpRow row,
+            Map<Integer, AxPlayer> players,
+            Map<Integer, List<UUID>> whitelist,
+            Map<Integer, List<UUID>> favourites,
+            Map<Integer, List<ImportedPlayerWarp.Ban>> bans,
+            Map<Integer, List<ImportedPlayerWarp.Rating>> ratings,
+            Map<Integer, AxVisitRow> visits) {
+        AxPlayer owner = players.get(row.ownerId());
+        if (owner == null) {
+            log.warn("skipping AxPlayerWarps warp {} with an unknown owner id {}", row.name(), row.ownerId());
+            return Stream.empty();
+        }
+        AxVisitRow tally = visits.getOrDefault(row.id(), new AxVisitRow(row.id(), 0L, 0L));
+        AxWarpMapper.Sidecar side = new AxWarpMapper.Sidecar(
+                whitelist.getOrDefault(row.id(), List.of()),
+                bans.getOrDefault(row.id(), List.of()),
+                favourites.getOrDefault(row.id(), List.of()),
+                ratings.getOrDefault(row.id(), List.of()),
+                tally.total(),
+                (int) Math.min(Integer.MAX_VALUE, tally.unique()));
+        try {
+            return mapper.map(row, owner, side).<ImportRecord>map(ImportRecord.PlayerWarpRecord::new).stream();
+        } catch (RuntimeException badRow) {
+            log.warn("skipping a malformed AxPlayerWarps warp {}: {}", row.name(), String.valueOf(badRow.getMessage()));
+            return Stream.empty();
+        }
+    }
+
+    private Map<Integer, AxPlayer> playerMap() {
+        Map<Integer, AxPlayer> byId = new HashMap<>();
+        for (AxPlayer player : rows(AxTables.SELECT_PLAYERS, AxRowReaders.player())) {
+            byId.put(player.id(), player);
+        }
+        return byId;
+    }
+
+    private Map<Integer, List<UUID>> playerListMap(String sql, Map<Integer, AxPlayer> players) {
+        Map<Integer, List<UUID>> byWarp = new HashMap<>();
+        for (AxAccessRow row : rows(sql, AxRowReaders.accessRow())) {
+            resolve(players, row.playerId())
+                    .ifPresent(uuid -> byWarp.computeIfAbsent(row.warpId(), key -> new ArrayList<>())
+                            .add(uuid));
+        }
+        return byWarp;
+    }
+
+    private Map<Integer, List<ImportedPlayerWarp.Ban>> banMap(Map<Integer, AxPlayer> players) {
+        Map<Integer, List<ImportedPlayerWarp.Ban>> byWarp = new HashMap<>();
+        for (AxAccessRow row : rows(AxTables.SELECT_BLACKLIST, AxRowReaders.accessRow())) {
+            resolve(players, row.playerId())
+                    .ifPresent(uuid -> byWarp.computeIfAbsent(row.warpId(), key -> new ArrayList<>())
+                            .add(new ImportedPlayerWarp.Ban(
+                                    uuid,
+                                    java.util.Optional.empty(),
+                                    java.util.Optional.empty(),
+                                    java.util.Optional.empty(),
+                                    instant(row.date()))));
+        }
+        return byWarp;
+    }
+
+    private Map<Integer, List<ImportedPlayerWarp.Rating>> ratingMap(Map<Integer, AxPlayer> players) {
+        Map<Integer, List<ImportedPlayerWarp.Rating>> byWarp = new HashMap<>();
+        for (AxRatingRow row : rows(AxTables.SELECT_RATINGS, AxRowReaders.ratingRow())) {
+            resolve(players, row.reviewerId())
+                    .ifPresent(uuid -> byWarp.computeIfAbsent(row.warpId(), key -> new ArrayList<>())
+                            .add(new ImportedPlayerWarp.Rating(uuid, clampStars(row.stars()), instant(row.date()))));
+        }
+        return byWarp;
+    }
+
+    private Map<Integer, AxVisitRow> visitMap() {
+        Map<Integer, AxVisitRow> byWarp = new HashMap<>();
+        for (AxVisitRow row : rows(AxTables.SELECT_VISITS, AxRowReaders.visitRow())) {
+            byWarp.put(row.warpId(), row);
+        }
+        return byWarp;
+    }
+
+    private List<AxWarpRow> warpRows() {
+        return rows(AxTables.SELECT_WARPS, AxRowReaders.warp());
+    }
+
+    private static java.util.Optional<ImportedAccount> account(AxPlayer player) {
+        try {
+            return ImportedAccount.of(UUID.fromString(player.uuid()), player.name(), Instant.EPOCH);
+        } catch (IllegalArgumentException malformed) {
+            return java.util.Optional.empty();
+        }
+    }
+
+    private static java.util.Optional<UUID> resolve(Map<Integer, AxPlayer> players, int playerId) {
+        AxPlayer player = players.get(playerId);
+        if (player == null) {
+            return java.util.Optional.empty();
+        }
+        try {
+            return java.util.Optional.of(UUID.fromString(player.uuid()));
+        } catch (IllegalArgumentException malformed) {
+            return java.util.Optional.empty();
+        }
+    }
+
+    private <R> List<R> rows(String sql, RowMapper<R> reader) {
+        try {
+            return JdbcSource.query(connection, sql, reader);
+        } catch (SQLException unreadable) {
+            log.warn("AxPlayerWarps query failed, skipping table: {}", String.valueOf(unreadable.getMessage()));
+            return List.of();
+        }
+    }
+
+    private static int clampStars(int stars) {
+        return Math.max(1, Math.min(5, stars));
+    }
+
+    private static Instant instant(long epochMillis) {
+        return epochMillis > 0 ? Instant.ofEpochMilli(epochMillis) : Instant.EPOCH;
+    }
+
+    @Override
+    public void close() {}
+}

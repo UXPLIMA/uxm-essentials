@@ -1,0 +1,90 @@
+package com.uxplima.uxmessentials.itemworld.adapter.inbound.command;
+
+import java.util.List;
+import java.util.Map;
+
+import org.bukkit.entity.Player;
+
+import io.papermc.paper.command.brigadier.CommandSourceStack;
+import io.papermc.paper.command.brigadier.Commands;
+
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.tree.LiteralCommandNode;
+import com.uxplima.uxmessentials.itemworld.adapter.ItemworldServices;
+import com.uxplima.uxmessentials.itemworld.domain.ItemworldMessageKey;
+import com.uxplima.uxmessentials.itemworld.domain.SubFeatureGroup;
+import com.uxplima.uxmessentials.shared.adapter.inbound.command.CommandRegistration;
+import com.uxplima.uxmessentials.shared.adapter.inbound.command.PlayerArgument;
+import com.uxplima.uxmessentials.shared.adapter.inbound.command.PlayerTargets;
+import com.uxplima.uxmessentials.shared.application.permission.ItemworldPermissions;
+import com.uxplima.uxmessentials.shared.domain.PlayerRef;
+import com.uxplima.uxmessentials.shared.domain.message.MessageLine;
+import com.uxplima.uxmlib.command.Gate;
+import org.jspecify.annotations.NullMarked;
+
+@NullMarked
+public final class KillCommand extends ItemworldCommandSupport implements CommandRegistration {
+
+    private static final String PERMISSION = ItemworldPermissions.KILL_USE;
+
+    public KillCommand(ItemworldServices services) {
+        super(services, "kill", SubFeatureGroup.MOB_ENTITY, "Kill a target.");
+    }
+
+    @Override
+    public LiteralCommandNode<CommandSourceStack> build() {
+        return Commands.literal(literal())
+                .requires(Gate.permission(PERMISSION))
+                .executes(this::runSelf)
+                .then(PlayerTargets.players("player").executes(this::runTargets))
+                .build();
+    }
+
+    @Override
+    public String description() {
+        return describe();
+    }
+
+    private int runSelf(CommandContext<CommandSourceStack> ctx) {
+        if (!enabled(ctx)) {
+            return Command.SINGLE_SUCCESS;
+        }
+        Player self = player(ctx);
+        if (self == null) {
+            return Command.SINGLE_SUCCESS;
+        }
+        kill(ctx, self, self);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private int runTargets(CommandContext<CommandSourceStack> ctx) {
+        if (!enabled(ctx)) {
+            return Command.SINGLE_SUCCESS;
+        }
+        PlayerRef actor = actor(ctx);
+        List<Player> victims = PlayerTargets.resolveAll(ctx, "player");
+        if (victims.isEmpty()) {
+            MessageLine miss = PlayerArgument.miss(ctx, "player", ItemworldMessageKey.UNKNOWN_TARGET);
+            reply(ctx, miss.key(), miss.args());
+            return Command.SINGLE_SUCCESS;
+        }
+        for (Player victim : victims) {
+            kill(ctx, actor, victim);
+        }
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private void kill(CommandContext<CommandSourceStack> ctx, Player actor, Player victim) {
+        kill(ctx, ref(actor), victim);
+    }
+
+    private void kill(CommandContext<CommandSourceStack> ctx, PlayerRef actorRef, Player victim) {
+        String targetName = victim.getName();
+        services.kernel().scheduler().onEntity(ref(victim), () -> {
+            victim.setHealth(0.0);
+            reply(ctx, ItemworldMessageKey.KILL_DONE, Map.of("target", targetName));
+            services.audit().killed(actorRef, targetName);
+        });
+    }
+}

@@ -1,0 +1,140 @@
+package com.uxplima.uxmessentials.rest;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+
+import com.google.gson.JsonObject;
+import com.uxplima.uxmessentials.api.bukkit.UxmEssentialsApi;
+import com.uxplima.uxmessentials.rest.auth.Scopes;
+import com.uxplima.uxmessentials.rest.http.HttpResponse;
+import com.uxplima.uxmessentials.rest.http.HttpStatus;
+import com.uxplima.uxmessentials.rest.http.Json;
+import com.uxplima.uxmessentials.rest.http.Route;
+import com.uxplima.uxmessentials.rest.http.Router;
+import com.uxplima.uxmessentials.rest.route.ActionsFor;
+import com.uxplima.uxmessentials.rest.route.BossBarRoutes;
+import com.uxplima.uxmessentials.rest.route.CommandControlRoutes;
+import com.uxplima.uxmessentials.rest.route.DisplayRoutes;
+import com.uxplima.uxmessentials.rest.route.EconomyRoutes;
+import com.uxplima.uxmessentials.rest.route.HologramsRoutes;
+import com.uxplima.uxmessentials.rest.route.HomesRoutes;
+import com.uxplima.uxmessentials.rest.route.InvRollbackRoutes;
+import com.uxplima.uxmessentials.rest.route.ItemworldRoutes;
+import com.uxplima.uxmessentials.rest.route.KitsRoutes;
+import com.uxplima.uxmessentials.rest.route.MessagingRoutes;
+import com.uxplima.uxmessentials.rest.route.ModerationRoutes;
+import com.uxplima.uxmessentials.rest.route.NpcRoutes;
+import com.uxplima.uxmessentials.rest.route.PlayerStateRoutes;
+import com.uxplima.uxmessentials.rest.route.PlayerWarpsRoutes;
+import com.uxplima.uxmessentials.rest.route.PlayersRoutes;
+import com.uxplima.uxmessentials.rest.route.PresenceRoutes;
+import com.uxplima.uxmessentials.rest.route.RanksRoutes;
+import com.uxplima.uxmessentials.rest.route.RegionsRoutes;
+import com.uxplima.uxmessentials.rest.route.ScoreboardRoutes;
+import com.uxplima.uxmessentials.rest.route.SecurityRoutes;
+import com.uxplima.uxmessentials.rest.route.SkinRoutes;
+import com.uxplima.uxmessentials.rest.route.StaffRoutes;
+import com.uxplima.uxmessentials.rest.route.TeleportRoutes;
+import com.uxplima.uxmessentials.rest.route.TradeRoutes;
+import com.uxplima.uxmessentials.rest.route.VanishRoutes;
+import com.uxplima.uxmessentials.rest.route.VaultsRoutes;
+import com.uxplima.uxmessentials.rest.route.VoteRoutes;
+import com.uxplima.uxmessentials.rest.route.WarpsRoutes;
+import com.uxplima.uxmessentials.rest.route.WorldsRoutes;
+
+public final class Routes {
+
+    public static final String PREFIX = "/api/v1";
+
+    public static final String EVENTS = PREFIX + "/events";
+
+    private Routes() {}
+
+    public static Router build(UxmEssentialsApi api, ActionsFor actions) {
+        Objects.requireNonNull(api, "api");
+        Objects.requireNonNull(actions, "actions");
+        return new Router()
+                .add(Route.of("GET", PREFIX + "/status", Scopes.READ, request -> status(api)))
+                .add(Route.of("GET", EVENTS, Scopes.EVENTS, request -> upgradeRequired()))
+                .addAll(PlayersRoutes.of(api))
+                .addAll(CommandControlRoutes.of(api))
+                .addAll(DisplayRoutes.of(actions))
+                .addAll(EconomyRoutes.of(api, actions))
+                .addAll(HologramsRoutes.of(api, actions))
+                .addAll(HomesRoutes.of(api, actions))
+                .addAll(InvRollbackRoutes.of(api, actions))
+                .addAll(ItemworldRoutes.of(api))
+                .addAll(KitsRoutes.of(api, actions))
+                .addAll(MessagingRoutes.of(api, actions))
+                .addAll(ModerationRoutes.of(api, actions))
+                .addAll(NpcRoutes.of(api, actions))
+                .addAll(PlayerStateRoutes.of(api, actions))
+                .addAll(PlayerWarpsRoutes.of(api, actions))
+                .addAll(PresenceRoutes.of(api, actions))
+                .addAll(RanksRoutes.of(api, actions))
+                .addAll(RegionsRoutes.of(api))
+                .addAll(ScoreboardRoutes.of(api, actions))
+                .addAll(BossBarRoutes.of(api, actions))
+                .addAll(SecurityRoutes.of(api, actions))
+                .addAll(SkinRoutes.of(api))
+                .addAll(StaffRoutes.of(api))
+                .addAll(TeleportRoutes.of(api, actions))
+                .addAll(TradeRoutes.of(api))
+                .addAll(VanishRoutes.of(api, actions))
+                .addAll(VaultsRoutes.of(api, actions))
+                .addAll(VoteRoutes.of(api, actions))
+                .addAll(WarpsRoutes.of(api, actions))
+                .addAll(WorldsRoutes.of(api, actions));
+    }
+
+    private static HttpResponse upgradeRequired() {
+        return Json.error(
+                HttpStatus.UPGRADE_REQUIRED,
+                "upgrade-required",
+                "this path is a WebSocket endpoint: connect with ws:// rather than http://");
+    }
+
+    private static HttpResponse status(UxmEssentialsApi api) {
+        JsonObject payload = Json.object();
+        payload.addProperty("version", api.version());
+        payload.addProperty("api", "v1");
+
+        JsonObject modules = Json.object();
+        surfaces(api).forEach(modules::addProperty);
+        payload.add("modules", modules);
+        return Json.ok(payload);
+    }
+
+    private static Map<String, Boolean> surfaces(UxmEssentialsApi api) {
+        Map<String, Boolean> present = new LinkedHashMap<>();
+        present.put("economy", api.economy().isPresent());
+        present.put("homes", api.homes().isPresent());
+        present.put("warps", api.warps().isPresent());
+        present.put("playerwarps", api.playerWarps().isPresent());
+        present.put("kits", api.kits().isPresent());
+        present.put("vaults", api.vaults().isPresent());
+        present.put("moderation", api.moderation().isPresent());
+        present.put("presence", api.presence().isPresent());
+        present.put("vanish", api.vanish().isPresent());
+        present.put("playerstate", api.playerState().isPresent());
+        present.put("teleport", api.teleport().isPresent());
+        present.put("worlds", api.worlds().isPresent());
+        present.put("vote", api.vote().isPresent());
+        present.put("messaging", api.messaging().isPresent());
+        present.put("ranks", api.ranks().isPresent());
+        present.put("trade", api.trade().isPresent());
+        present.put("regions", api.regions().isPresent());
+        present.put("guard", api.guard().isPresent());
+        present.put("invrollback", api.invRollback().isPresent());
+        present.put("security", api.security().isPresent());
+        present.put("skin", api.skin().isPresent());
+        present.put("npc", api.npc().isPresent());
+        present.put("holograms", api.holograms().isPresent());
+        present.put("staff", api.staff().isPresent());
+        present.put("itemworld", api.itemworld().isPresent());
+        present.put("commandcontrol", api.commandControl().isPresent());
+        present.put("scoreboard", api.scoreboard().isPresent());
+        return present;
+    }
+}

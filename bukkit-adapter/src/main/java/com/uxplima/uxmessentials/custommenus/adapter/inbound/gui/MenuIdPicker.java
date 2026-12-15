@@ -1,0 +1,130 @@
+package com.uxplima.uxmessentials.custommenus.adapter.inbound.gui;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Consumer;
+
+import org.bukkit.Material;
+import org.bukkit.inventory.ItemStack;
+
+import com.uxplima.uxmessentials.custommenus.domain.CustomMenusMessageKey;
+import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiText;
+import com.uxplima.uxmessentials.shared.adapter.outbound.BukkitRefs;
+import com.uxplima.uxmessentials.shared.domain.message.GuiMessageKey;
+import com.uxplima.uxmessentials.shared.domain.message.MessageKey;
+import com.uxplima.uxmlib.item.ItemBuilder;
+import com.uxplima.uxmlib.menu.property.PropertyClick;
+import com.uxplima.uxmlib.menu.property.SelectorButton;
+import org.jspecify.annotations.NullMarked;
+
+@NullMarked
+final class MenuIdPicker {
+
+    private static final int ROWS = 6;
+
+    private static final List<Integer> CONTENT_SLOTS = contentSlots();
+
+    private static final int PREV_SLOT = 48;
+    private static final int NEXT_SLOT = 50;
+    private static final int BACK_SLOT = 49;
+
+    private static final Material ID_ICON = Material.PAPER;
+    private static final Material NAV_ICON = Material.ARROW;
+    private static final Material BACK_ICON = Material.FEATHER;
+    private static final Material FILLER = Material.GRAY_STAINED_GLASS_PANE;
+
+    private final GuiText guiText;
+
+    MenuIdPicker(GuiText guiText) {
+        this.guiText = Objects.requireNonNull(guiText, "guiText");
+    }
+
+    void open(PropertyClick context, MessageKey title, List<String> ids, Consumer<String> onPick, Runnable back) {
+        Objects.requireNonNull(context, "context");
+        Objects.requireNonNull(title, "title");
+        Objects.requireNonNull(onPick, "onPick");
+        Objects.requireNonNull(back, "back");
+        openPage(context, title, List.copyOf(ids), onPick, back, 0);
+    }
+
+    private void openPage(
+            PropertyClick context,
+            MessageKey title,
+            List<String> ids,
+            Consumer<String> onPick,
+            Runnable back,
+            int page) {
+        int pageSize = CONTENT_SLOTS.size();
+        int pages = Math.max(1, (ids.size() + pageSize - 1) / pageSize);
+        int clamped = Math.max(0, Math.min(page, pages - 1));
+        List<SelectorButton> buttons = new ArrayList<>();
+        int start = clamped * pageSize;
+        for (int i = 0; i < pageSize && start + i < ids.size(); i++) {
+            String id = ids.get(start + i);
+            buttons.add(SelectorButton.of(CONTENT_SLOTS.get(i), idIcon(context, id), () -> onPick.accept(id)));
+        }
+        addNav(context, title, ids, onPick, back, buttons, clamped, pages);
+        buttons.add(SelectorButton.of(BACK_SLOT, backIcon(context), back));
+        context.opener()
+                .openSelector(
+                        context.viewer(),
+                        guiText.text(BukkitRefs.toRef(context.viewer()), title),
+                        ROWS,
+                        FILLER,
+                        buttons);
+    }
+
+    private void addNav(
+            PropertyClick context,
+            MessageKey title,
+            List<String> ids,
+            Consumer<String> onPick,
+            Runnable back,
+            List<SelectorButton> buttons,
+            int page,
+            int pages) {
+        if (page > 0) {
+            buttons.add(SelectorButton.of(
+                    PREV_SLOT,
+                    navIcon(context, GuiMessageKey.PAGE_PREVIOUS),
+                    () -> openPage(context, title, ids, onPick, back, page - 1)));
+        }
+        if (page < pages - 1) {
+            buttons.add(SelectorButton.of(
+                    NEXT_SLOT,
+                    navIcon(context, GuiMessageKey.PAGE_NEXT),
+                    () -> openPage(context, title, ids, onPick, back, page + 1)));
+        }
+    }
+
+    private ItemStack idIcon(PropertyClick context, String id) {
+        return ItemBuilder.of(ID_ICON)
+                .name(guiText.text(
+                        BukkitRefs.toRef(context.viewer()),
+                        CustomMenusMessageKey.MENU_ACTION_EDITOR_ID_NAME,
+                        Map.of("id", id)))
+                .build();
+    }
+
+    private ItemStack navIcon(PropertyClick context, MessageKey name) {
+        return ItemBuilder.of(NAV_ICON)
+                .name(guiText.text(BukkitRefs.toRef(context.viewer()), name))
+                .build();
+    }
+
+    private ItemStack backIcon(PropertyClick context) {
+        return ItemBuilder.of(BACK_ICON)
+                .name(guiText.text(BukkitRefs.toRef(context.viewer()), CustomMenusMessageKey.MENU_ACTION_EDITOR_BACK))
+                .build();
+    }
+
+    private static List<Integer> contentSlots() {
+        List<Integer> slots = new ArrayList<>();
+        for (int slot = 0; slot < 45; slot++) {
+            slots.add(slot);
+        }
+        return List.copyOf(slots);
+    }
+}

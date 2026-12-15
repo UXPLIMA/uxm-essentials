@@ -1,0 +1,136 @@
+package com.uxplima.uxmessentials.homes.application;
+
+import java.time.Clock;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+
+import com.uxplima.uxmessentials.homes.application.port.HomeInviteRepository;
+import com.uxplima.uxmessentials.homes.application.port.HomeRepository;
+import com.uxplima.uxmessentials.homes.application.port.SethomeGuard;
+import com.uxplima.uxmessentials.homes.domain.HomeError;
+import com.uxplima.uxmessentials.homes.domain.HomeLimit;
+import com.uxplima.uxmessentials.homes.domain.HomeSet;
+import com.uxplima.uxmessentials.homes.domain.HomeSlot;
+import com.uxplima.uxmessentials.homes.domain.HomesMessageKey;
+import com.uxplima.uxmessentials.homes.domain.event.HomeCreating;
+import com.uxplima.uxmessentials.shared.application.message.Notifier;
+import com.uxplima.uxmessentials.shared.application.port.DomainEventPublisher;
+import com.uxplima.uxmessentials.shared.application.port.DomainGate;
+import com.uxplima.uxmessentials.shared.domain.PlayerRef;
+import com.uxplima.uxmessentials.shared.domain.Position;
+import com.uxplima.uxmessentials.shared.domain.Result;
+import com.uxplima.uxmessentials.shared.domain.Unit;
+
+public final class CreateHomeAtSlot {
+
+    private final HomeRepository repository;
+    private final HomeInviteRepository invites;
+    private final HomeQuota quota;
+    private final HomeWorldLimit worldLimit;
+    private final List<SethomeGuard> guards;
+    private final Notifier notifier;
+    private final DomainEventPublisher events;
+    private final DomainGate gate;
+    private final HomeCharge charge;
+    private final int unlimitedMaxSlots;
+    private final Clock clock;
+    private final Optional<String> recordedServer;
+
+    public CreateHomeAtSlot(
+            HomeRepository repository,
+            HomeInviteRepository invites,
+            HomeQuota quota,
+            List<SethomeGuard> guards,
+            Notifier notifier,
+            DomainEventPublisher events,
+            DomainGate gate,
+            HomeCharge charge,
+            int unlimitedMaxSlots,
+            Clock clock,
+            Optional<String> recordedServer) {
+        this.repository = Objects.requireNonNull(repository, "repository");
+        this.invites = Objects.requireNonNull(invites, "invites");
+        this.quota = Objects.requireNonNull(quota, "quota");
+        this.worldLimit = new HomeWorldLimit(quota, notifier);
+        this.guards = List.copyOf(Objects.requireNonNull(guards, "guards"));
+        this.notifier = Objects.requireNonNull(notifier, "notifier");
+        this.events = Objects.requireNonNull(events, "events");
+        this.gate = Objects.requireNonNull(gate, "gate");
+        this.charge = Objects.requireNonNull(charge, "charge");
+        if (unlimitedMaxSlots < 0) {
+            throw new IllegalArgumentException("unlimitedMaxSlots must not be negative: " + unlimitedMaxSlots);
+        }
+        this.unlimitedMaxSlots = unlimitedMaxSlots;
+        this.clock = Objects.requireNonNull(clock, "clock");
+        this.recordedServer = Objects.requireNonNull(recordedServer, "recordedServer");
+    }
+
+    public Result<Unit, HomeError> create(PlayerRef owner, HomeSlot slot, Position at) {
+        Objects.requireNonNull(owner, "owner");
+        Objects.requireNonNull(slot, "slot");
+        Objects.requireNonNull(at, "at");
+        HomeSet set = repository.load(owner);
+        HomeLimit limit = quota.resolve(owner);
+        int max = limit.maxSlots(unlimitedMaxSlots);
+        Result<Unit, HomeError> guarded = runGuards(owner, slot, at);
+        if (guarded.isErr()) {
+            return guarded;
+        }
+        Result<HomeSet.Change, HomeError> outcome = set.createAt(slot, at, recordedServer, limit, max, clock.instant());
+        if (outcome.isErr()) {
+            return reject(set, limit, outcome.errorOrThrow());
+        }
+        if (!worldLimit.admits(set, slot, at.world())) {
+            return Result.err(HomeError.LIMIT_REACHED);
+        }
+        if (!gate.allows(new HomeCreating(owner, slot, at))) {
+            notifier.send(owner, HomeError.VETOED.messageKey(), placeholders(slot));
+            return Result.err(HomeError.VETOED);
+        }
+        Result<Unit, HomeError> charged = charge.charge(owner, HomeChargeKind.CREATE);
+        if (charged.isErr()) {
+            notifier.send(owner, HomeError.CANNOT_AFFORD.messageKey());
+            return Result.err(HomeError.CANNOT_AFFORD);
+        }
+        return commit(outcome.orElseThrow());
+    }
+
+    private Result<Unit, HomeError> runGuards(PlayerRef owner, HomeSlot slot, Position at) {
+        for (SethomeGuard guard : guards) {
+            Result<Unit, HomeError> verdict = guard.check(owner, slot, at);
+            if (verdict.isErr()) {
+                HomeError error = verdict.errorOrThrow();
+                notifier.send(owner, error.messageKey(), placeholders(slot));
+                return Result.err(error);
+            }
+        }
+        return Result.ok();
+    }
+
+    private Result<Unit, HomeError> commit(HomeSet.Change change) {
+        repository.save(change.home());
+        invites.removeAll(change.home().owner(), change.home().slot());
+        change.event().ifPresent(events::publish);
+        notifier.send(
+                change.home().owner(),
+                HomesMessageKey.HOME_CREATED,
+                placeholders(change.home().slot()));
+        return Result.ok();
+    }
+
+    private Result<Unit, HomeError> reject(HomeSet set, HomeLimit limit, HomeError error) {
+        if (error == HomeError.LIMIT_REACHED) {
+            events.publish(set.limitReached(limit));
+            notifier.send(set.owner(), error.messageKey(), Map.of("limit", Integer.toString(limit.cap())));
+        } else {
+            notifier.send(set.owner(), error.messageKey());
+        }
+        return Result.err(error);
+    }
+
+    private static Map<String, String> placeholders(HomeSlot slot) {
+        return Map.of("slot", Integer.toString(slot.displayNumber()));
+    }
+}

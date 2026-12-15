@@ -1,0 +1,177 @@
+package com.uxplima.uxmessentials.velocity.commandcontrol;
+
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.LongSupplier;
+
+import com.uxplima.uxmessentials.commandcontrol.domain.CommandRateLimiter;
+import com.uxplima.uxmessentials.commandcontrol.domain.CommandWindow;
+import com.uxplima.uxmessentials.commandcontrol.domain.HidePolicy;
+import com.uxplima.uxmessentials.commandcontrol.domain.PlayerFacts;
+import com.uxplima.uxmessentials.commandcontrol.domain.RuleSet;
+import com.velocitypowered.api.command.CommandSource;
+import com.velocitypowered.api.event.Subscribe;
+import com.velocitypowered.api.event.command.CommandExecuteEvent;
+import com.velocitypowered.api.event.command.CommandExecuteEvent.CommandResult;
+import com.velocitypowered.api.event.command.PlayerAvailableCommandsEvent;
+import com.velocitypowered.api.event.connection.DisconnectEvent;
+import com.velocitypowered.api.proxy.Player;
+
+public final class CommandControlListener {
+
+    private final RuleSet rules;
+    private final HidePolicy hidePolicy;
+    private final ProxyCommandTreeFilter treeFilter;
+    private final CommandRateLimiter rateLimiter;
+    private final ProxyGroupSource groups;
+    private final ProxyCommandMessages messages;
+    private final boolean blockNamespaceBypass;
+    private final boolean denyListCommands;
+    private final boolean useUnknownCommandMessage;
+    private final LongSupplier clock;
+    private final Map<UUID, CommandWindow> windows = new ConcurrentHashMap<>();
+
+    public CommandControlListener(
+            RuleSet rules,
+            HidePolicy hidePolicy,
+            ProxyCommandTreeFilter treeFilter,
+            CommandRateLimiter rateLimiter,
+            ProxyGroupSource groups,
+            ProxyCommandMessages messages,
+            boolean blockNamespaceBypass,
+            boolean denyListCommands,
+            boolean useUnknownCommandMessage) {
+        this(
+                rules,
+                hidePolicy,
+                treeFilter,
+                rateLimiter,
+                groups,
+                messages,
+                blockNamespaceBypass,
+                denyListCommands,
+                useUnknownCommandMessage,
+                System::currentTimeMillis);
+    }
+
+    CommandControlListener(
+            RuleSet rules,
+            HidePolicy hidePolicy,
+            ProxyCommandTreeFilter treeFilter,
+            CommandRateLimiter rateLimiter,
+            ProxyGroupSource groups,
+            ProxyCommandMessages messages,
+            boolean blockNamespaceBypass,
+            boolean denyListCommands,
+            boolean useUnknownCommandMessage,
+            LongSupplier clock) {
+        this.rules = Objects.requireNonNull(rules, "rules");
+        this.hidePolicy = Objects.requireNonNull(hidePolicy, "hidePolicy");
+        this.treeFilter = Objects.requireNonNull(treeFilter, "treeFilter");
+        this.rateLimiter = Objects.requireNonNull(rateLimiter, "rateLimiter");
+        this.groups = Objects.requireNonNull(groups, "groups");
+        this.messages = Objects.requireNonNull(messages, "messages");
+        this.blockNamespaceBypass = blockNamespaceBypass;
+        this.denyListCommands = denyListCommands;
+        this.useUnknownCommandMessage = useUnknownCommandMessage;
+        this.clock = Objects.requireNonNull(clock, "clock");
+    }
+
+    @Subscribe
+    public void onAvailableCommands(PlayerAvailableCommandsEvent event) {
+        Player player = event.getPlayer();
+        if (player.hasPermission(ProxyCommandControl.BYPASS)) {
+            return;
+        }
+        treeFilter.filter(event.getRootNode(), facts(player));
+    }
+
+    @Subscribe
+    public void onCommandExecute(CommandExecuteEvent event) {
+        CommandSource source = event.getCommandSource();
+        if (!(source instanceof Player player)) {
+            return;
+        }
+        if (applySpam(event, player)) {
+            return;
+        }
+        gate(event, player);
+    }
+
+    @Subscribe
+    public void onDisconnect(DisconnectEvent event) {
+        windows.remove(event.getPlayer().getUniqueId());
+    }
+
+    private boolean applySpam(CommandExecuteEvent event, Player player) {
+        if (!rateLimiter.isEnabled() || player.hasPermission(ProxyCommandControl.SPAM_BYPASS)) {
+            return false;
+        }
+        if (!recordAndCheck(player.getUniqueId())) {
+            return false;
+        }
+        return switch (rateLimiter.action()) {
+            case KICK -> {
+                messages.spamKickComponent(player.getEffectiveLocale()).ifPresent(player::disconnect);
+                event.setResult(CommandResult.denied());
+                yield true;
+            }
+            case BLOCK -> {
+                messages.spamBlockedComponent(player.getEffectiveLocale()).ifPresent(player::sendMessage);
+                event.setResult(CommandResult.denied());
+                yield true;
+            }
+            case WARN -> {
+                messages.spamWarnComponent(player.getEffectiveLocale()).ifPresent(player::sendMessage);
+                yield false;
+            }
+        };
+    }
+
+    private void gate(CommandExecuteEvent event, Player player) {
+        String root = commandRoot(event.getCommand());
+        if (root.isEmpty()) {
+            return;
+        }
+        PlayerFacts facts = facts(player);
+        boolean hidden = denyListCommands && hidePolicy.shouldHide(root, facts);
+        if (!hidden && !ruleDenied(event.getCommand(), facts)) {
+            return;
+        }
+        event.setResult(CommandResult.denied());
+        if (hidden) {
+            messages.pluginHiddenComponent(player.getEffectiveLocale()).ifPresent(player::sendMessage);
+        } else {
+            messages.deny(useUnknownCommandMessage, player.getEffectiveLocale()).ifPresent(player::sendMessage);
+        }
+    }
+
+    private boolean ruleDenied(String command, PlayerFacts facts) {
+        return !rules.explain(command, facts, blockNamespaceBypass).allowed();
+    }
+
+    private boolean recordAndCheck(UUID player) {
+        long now = clock.getAsLong();
+        boolean[] tripped = {false};
+        windows.compute(player, (uuid, previous) -> {
+            CommandRateLimiter.Evaluation evaluation = rateLimiter.evaluate(previous, now);
+            tripped[0] = evaluation.tripped();
+            return evaluation.window();
+        });
+        return tripped[0];
+    }
+
+    private PlayerFacts facts(Player player) {
+        return new ProxyPlayerFacts(player, groups);
+    }
+
+    private static String commandRoot(String rawCommand) {
+        String body = rawCommand.startsWith("/") ? rawCommand.substring(1) : rawCommand;
+        int space = body.indexOf(' ');
+        String label = space < 0 ? body : body.substring(0, space);
+        return label.toLowerCase(Locale.ROOT);
+    }
+}

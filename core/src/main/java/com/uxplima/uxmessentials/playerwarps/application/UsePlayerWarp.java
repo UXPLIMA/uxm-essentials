@@ -1,0 +1,296 @@
+package com.uxplima.uxmessentials.playerwarps.application;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.concurrent.CompletionStage;
+
+import com.uxplima.uxmessentials.playerwarps.application.port.PlayerWarpEconomy;
+import com.uxplima.uxmessentials.playerwarps.application.port.PlayerWarpPasswordStore;
+import com.uxplima.uxmessentials.playerwarps.application.port.PlayerWarpRepository;
+import com.uxplima.uxmessentials.playerwarps.application.port.PlayerWarpTeleporter;
+import com.uxplima.uxmessentials.playerwarps.application.port.WarpBanStore;
+import com.uxplima.uxmessentials.playerwarps.application.port.WarpMemberStore;
+import com.uxplima.uxmessentials.playerwarps.application.port.WarpWhitelistStore;
+import com.uxplima.uxmessentials.playerwarps.domain.ChargeError;
+import com.uxplima.uxmessentials.playerwarps.domain.PlayerWarp;
+import com.uxplima.uxmessentials.playerwarps.domain.PlayerWarpError;
+import com.uxplima.uxmessentials.playerwarps.domain.PlayerWarpName;
+import com.uxplima.uxmessentials.playerwarps.domain.PlayerwarpsMessageKey;
+import com.uxplima.uxmessentials.playerwarps.domain.WarpStatus;
+import com.uxplima.uxmessentials.shared.application.PasswordAttempts;
+import com.uxplima.uxmessentials.shared.application.message.Notifier;
+import com.uxplima.uxmessentials.shared.application.permission.DestinationPermissions;
+import com.uxplima.uxmessentials.shared.application.port.Logger;
+import com.uxplima.uxmessentials.shared.application.port.Permissions;
+import com.uxplima.uxmessentials.shared.application.teleport.PaidTeleports;
+import com.uxplima.uxmessentials.shared.application.teleport.PaidTeleports.Settlement;
+import com.uxplima.uxmessentials.shared.application.teleport.TeleportOutcome;
+import com.uxplima.uxmessentials.shared.domain.PlayerRef;
+import com.uxplima.uxmessentials.shared.domain.Result;
+import com.uxplima.uxmessentials.shared.domain.Unit;
+import com.uxplima.uxmessentials.warps.application.port.WarpSafetyChecker;
+import com.uxplima.uxmessentials.warps.domain.WarpCost;
+import org.jspecify.annotations.Nullable;
+
+public final class UsePlayerWarp {
+
+    private static final String BYPASS_BAN = DestinationPermissions.PWARP_BYPASS_BAN;
+    private static final String BYPASS_PASSWORD = DestinationPermissions.PWARP_BYPASS_PASSWORD;
+    private static final String BYPASS_WHITELIST = DestinationPermissions.PWARP_BYPASS_WHITELIST;
+    private static final String BYPASS_SAFETY = DestinationPermissions.PWARP_BYPASS_SAFETY;
+    private static final String BYPASS_COST = DestinationPermissions.PWARP_BYPASS_COST;
+
+    private final PlayerWarpRepository repository;
+    private final PlayerWarpTeleporter teleporter;
+    private final Notifier notifier;
+    private final WarpSafetyChecker safetyChecker;
+    private final Permissions permissions;
+    private final WarpBanStore banStore;
+    private final WarpMemberStore memberStore;
+    private final WarpWhitelistStore whitelistStore;
+    private final PlayerWarpPasswordStore passwordStore;
+    private final PasswordAttempts passwordAttempts;
+    private final Optional<PlayerWarpEconomy> economy;
+    private final String localServerId;
+    private final PlayerWarpHops hops;
+    private final Clock clock;
+    private final PaidTeleports paid;
+    private final Logger log;
+
+    public UsePlayerWarp(
+            PlayerWarpRepository repository,
+            PlayerWarpTeleporter teleporter,
+            Notifier notifier,
+            WarpSafetyChecker safetyChecker,
+            Permissions permissions,
+            WarpBanStore banStore,
+            WarpMemberStore memberStore,
+            WarpWhitelistStore whitelistStore,
+            PlayerWarpPasswordStore passwordStore,
+            PasswordAttempts passwordAttempts,
+            Optional<PlayerWarpEconomy> economy,
+            String localServerId,
+            PlayerWarpHops hops,
+            Clock clock,
+            PaidTeleports paid,
+            Logger log) {
+        this.repository = Objects.requireNonNull(repository, "repository");
+        this.teleporter = Objects.requireNonNull(teleporter, "teleporter");
+        this.notifier = Objects.requireNonNull(notifier, "notifier");
+        this.safetyChecker = Objects.requireNonNull(safetyChecker, "safetyChecker");
+        this.permissions = Objects.requireNonNull(permissions, "permissions");
+        this.banStore = Objects.requireNonNull(banStore, "banStore");
+        this.memberStore = Objects.requireNonNull(memberStore, "memberStore");
+        this.whitelistStore = Objects.requireNonNull(whitelistStore, "whitelistStore");
+        this.passwordStore = Objects.requireNonNull(passwordStore, "passwordStore");
+        this.passwordAttempts = Objects.requireNonNull(passwordAttempts, "passwordAttempts");
+        this.economy = Objects.requireNonNull(economy, "economy");
+        this.localServerId = Objects.requireNonNull(localServerId, "localServerId");
+        this.hops = Objects.requireNonNull(hops, "hops");
+        this.clock = Objects.requireNonNull(clock, "clock");
+        this.paid = Objects.requireNonNull(paid, "paid");
+        this.log = Objects.requireNonNull(log, "log");
+    }
+
+    public Result<Unit, PlayerWarpError> useFor(PlayerRef actor, PlayerWarpName name) {
+        return useFor(actor, name, Optional.empty());
+    }
+
+    public Result<Unit, PlayerWarpError> useFor(PlayerRef actor, PlayerWarpName name, Optional<String> password) {
+        Objects.requireNonNull(actor, "actor");
+        Objects.requireNonNull(name, "name");
+        Objects.requireNonNull(password, "password");
+        Optional<PlayerWarp> warp = repository.findByName(name);
+        if (warp.isEmpty()) {
+            notifier.send(actor, PlayerWarpError.NOT_FOUND.messageKey(), Map.of("warp", name.value()));
+            return Result.err(PlayerWarpError.NOT_FOUND);
+        }
+        return admitAndGo(actor, warp.get(), password);
+    }
+
+    public Result<Unit, PlayerWarpError> useFor(PlayerRef actor, PlayerRef owner, PlayerWarpName name) {
+        return useFor(actor, owner, name, Optional.empty());
+    }
+
+    public Result<Unit, PlayerWarpError> useFor(
+            PlayerRef actor, PlayerRef owner, PlayerWarpName name, Optional<String> password) {
+        Objects.requireNonNull(owner, "owner");
+        return useFor(actor, name, password);
+    }
+
+    private Result<Unit, PlayerWarpError> admitAndGo(PlayerRef actor, PlayerWarp warp, Optional<String> password) {
+        Admission admission = gate(actor, warp, password);
+        PlayerWarpError refusal = admission.refusal();
+        if (refusal != null) {
+            return admission.notified() ? Result.err(refusal) : refuse(actor, warp, refusal);
+        }
+        if (isRemote(warp)) {
+            hops.send(actor, warp, admission.charged());
+            return Result.ok();
+        }
+        Optional<Settlement> settlement = admission.charged().map(cost -> settlementFor(actor, warp, cost));
+        try {
+            notifier.send(
+                    actor,
+                    PlayerwarpsMessageKey.PWARP_TELEPORTING,
+                    Map.of("warp", warp.name().value()));
+            countVisit(warp);
+            CompletionStage<TeleportOutcome> outcome = teleporter.teleportTo(actor, warp);
+            settlement.ifPresent(open -> open.follow(outcome));
+        } catch (RuntimeException failure) {
+            settlement.ifPresent(Settlement::refuse);
+            throw failure;
+        }
+        return Result.ok();
+    }
+
+    private void countVisit(PlayerWarp warp) {
+        try {
+            repository.recordVisit(warp.id().orElseThrow());
+        } catch (RuntimeException failure) {
+            log.warn(
+                    "event=pwarp_visit_not_counted warp={} reason={}",
+                    warp.name().value(),
+                    failure.toString());
+        }
+    }
+
+    private Settlement settlementFor(PlayerRef actor, PlayerWarp warp, WarpCost cost) {
+        PlayerWarpEconomy provider = economy.orElseThrow();
+        return paid.open(
+                PaidTeleports.subject("pwarp", warp.name().value(), actor, cost.amount(), cost.currencyId()),
+                () -> provider.accrue(warp.id().orElseThrow(), cost.amount(), cost.currencyId())
+                        .isOk(),
+                () -> provider.refund(actor, cost.amount(), cost.currencyId()).isOk(),
+                () -> notifier.send(
+                        actor,
+                        PlayerwarpsMessageKey.PWARP_CROSS_SERVER_REFUNDED,
+                        Map.of("warp", warp.name().value())));
+    }
+
+    private boolean isRemote(PlayerWarp warp) {
+        return warp.serverId().map(id -> !id.equals(localServerId)).orElse(false);
+    }
+
+    private Admission gate(PlayerRef actor, PlayerWarp warp, Optional<String> password) {
+        if (isRemote(warp) && !hops.routeOpen(actor, warp)) {
+            return Admission.refusedQuietly(PlayerWarpError.TELEPORT_REFUSED);
+        }
+        PlayerWarpError status = checkStatus(warp);
+        if (status != null) {
+            return Admission.refused(status);
+        }
+        PlayerWarpError ban = checkBan(actor, warp, clock.instant());
+        if (ban != null) {
+            return Admission.refused(ban);
+        }
+        boolean member = isMember(actor, warp);
+        if (!member) {
+            PlayerWarpError access = checkAccess(actor, warp, password);
+            if (access != null) {
+                return Admission.refused(access);
+            }
+        }
+        PlayerWarpError safety = checkSafety(actor, warp);
+        if (safety != null) {
+            return Admission.refused(safety);
+        }
+        boolean admitted = isRemote(warp) ? hops.admit(actor, warp) : teleporter.admits(actor, warp);
+        if (!admitted) {
+            return Admission.refusedQuietly(PlayerWarpError.TELEPORT_REFUSED);
+        }
+        return member ? Admission.free() : charge(actor, warp);
+    }
+
+    private record Admission(@Nullable PlayerWarpError refusal, boolean notified, Optional<WarpCost> charged) {
+        static Admission refused(PlayerWarpError error) {
+            return new Admission(error, false, Optional.empty());
+        }
+
+        static Admission refusedQuietly(PlayerWarpError error) {
+            return new Admission(error, true, Optional.empty());
+        }
+
+        static Admission free() {
+            return new Admission(null, false, Optional.empty());
+        }
+
+        static Admission paid(WarpCost cost) {
+            return new Admission(null, false, Optional.of(cost));
+        }
+    }
+
+    private @Nullable PlayerWarpError checkStatus(PlayerWarp warp) {
+        return warp.status() == WarpStatus.ACTIVE ? null : PlayerWarpError.SUSPENDED;
+    }
+
+    private @Nullable PlayerWarpError checkBan(PlayerRef actor, PlayerWarp warp, Instant now) {
+        boolean banned = banStore.isBannedAt(warp.id().orElseThrow(), actor.uuid(), now);
+        if (banned && !permissions.has(actor, BYPASS_BAN)) {
+            return PlayerWarpError.BANNED;
+        }
+        return null;
+    }
+
+    private boolean isMember(PlayerRef actor, PlayerWarp warp) {
+        return actor.uuid().equals(warp.owner().uuid())
+                || memberStore.roleOf(warp.id().orElseThrow(), actor.uuid()).isPresent();
+    }
+
+    private @Nullable PlayerWarpError checkAccess(PlayerRef actor, PlayerWarp warp, Optional<String> password) {
+        return switch (warp.access()) {
+            case PUBLIC -> null;
+            case PASSWORD -> passwordStep(actor, warp, password);
+            case WHITELIST -> whitelistStep(actor, warp);
+            case PRIVATE -> PlayerWarpError.NOT_PUBLIC;
+        };
+    }
+
+    private @Nullable PlayerWarpError passwordStep(PlayerRef actor, PlayerWarp warp, Optional<String> entered) {
+        if (permissions.has(actor, BYPASS_PASSWORD)) {
+            return null;
+        }
+        String key = warp.stableKey();
+        if (passwordAttempts.reserve(actor.uuid(), key).isPresent()) {
+            return PlayerWarpError.RATE_LIMITED;
+        }
+        if (entered.isPresent() && passwordStore.matches(warp.id().orElseThrow(), entered.get())) {
+            passwordAttempts.succeeded(actor.uuid(), key);
+            return null;
+        }
+        return PlayerWarpError.WRONG_PASSWORD;
+    }
+
+    private @Nullable PlayerWarpError whitelistStep(PlayerRef actor, PlayerWarp warp) {
+        boolean allowed = whitelistStore.contains(warp.id().orElseThrow(), actor.uuid())
+                || permissions.has(actor, BYPASS_WHITELIST);
+        return allowed ? null : PlayerWarpError.NOT_WHITELISTED;
+    }
+
+    private @Nullable PlayerWarpError checkSafety(PlayerRef actor, PlayerWarp warp) {
+        if (isRemote(warp) || safetyChecker.isSafe(warp.location()) || permissions.has(actor, BYPASS_SAFETY)) {
+            return null;
+        }
+        return PlayerWarpError.UNSAFE_LOCATION;
+    }
+
+    private Admission charge(PlayerRef actor, PlayerWarp warp) {
+        if (warp.price().amount().signum() <= 0 || permissions.has(actor, BYPASS_COST) || economy.isEmpty()) {
+            return Admission.free();
+        }
+        Result<String, ChargeError> charged =
+                economy.get().charge(actor, warp.price().amount(), warp.price().currencyId());
+        if (charged.isErr()) {
+            return Admission.refused(PlayerWarpError.CANNOT_AFFORD);
+        }
+        return Admission.paid(WarpCost.of(warp.price().amount(), charged.orElseThrow()));
+    }
+
+    private Result<Unit, PlayerWarpError> refuse(PlayerRef actor, PlayerWarp warp, PlayerWarpError error) {
+        notifier.send(actor, error.messageKey(), Map.of("warp", warp.name().value()));
+        return Result.err(error);
+    }
+}

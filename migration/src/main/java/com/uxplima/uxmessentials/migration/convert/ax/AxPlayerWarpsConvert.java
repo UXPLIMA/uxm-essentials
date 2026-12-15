@@ -1,0 +1,81 @@
+package com.uxplima.uxmessentials.migration.convert.ax;
+
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.stream.Stream;
+
+import com.uxplima.uxmessentials.migration.ImportOptions;
+import com.uxplima.uxmessentials.migration.ImportPlan;
+import com.uxplima.uxmessentials.migration.ImportRecord;
+import com.uxplima.uxmessentials.migration.convert.Convert;
+import com.uxplima.uxmessentials.migration.convert.SourceDescriptor;
+import com.uxplima.uxmessentials.migration.convert.SourceId;
+import com.uxplima.uxmessentials.migration.convert.ax.map.AxWarpMapper;
+import com.uxplima.uxmessentials.migration.convert.essentialsx.map.WorldNameResolver;
+import com.uxplima.uxmessentials.migration.convert.jdbc.JdbcConnection;
+import com.uxplima.uxmessentials.migration.convert.jdbc.JdbcSource;
+import com.uxplima.uxmessentials.shared.application.port.Logger;
+import org.jspecify.annotations.NullMarked;
+
+@NullMarked
+public final class AxPlayerWarpsConvert implements Convert {
+
+    private static final SourceId ID = SourceId.of("axplayerwarps");
+    private static final List<String> SURFACES = List.of("player-warps");
+
+    private final AxPlayerWarpsConfig config;
+    private final AxWarpMapper mapper;
+    private final Logger log;
+
+    public AxPlayerWarpsConvert(AxPlayerWarpsConfig config, WorldNameResolver worlds, Logger log) {
+        this.config = Objects.requireNonNull(config, "config");
+        this.mapper = new AxWarpMapper(Objects.requireNonNull(worlds, "worlds"));
+        this.log = Objects.requireNonNull(log, "log");
+    }
+
+    @Override
+    public SourceId id() {
+        return ID;
+    }
+
+    @Override
+    public SourceDescriptor describe() {
+        return new SourceDescriptor(
+                ID,
+                "AxPlayerWarps",
+                "an AxPlayerWarps database (JDBC URL, or an H2 file under plugins/AxPlayerWarps/)",
+                SURFACES);
+    }
+
+    @Override
+    public boolean detect(Path sourcePath) {
+        Objects.requireNonNull(sourcePath, "sourcePath");
+        return config.connection().map(JdbcSource::canOpen).orElse(false);
+    }
+
+    @Override
+    public ImportPlan plan(ImportOptions options) {
+        Objects.requireNonNull(options, "options");
+        Optional<JdbcConnection> connection = config.connection();
+        if (connection.isEmpty()) {
+            log.warn("AxPlayerWarps import requested but no jdbc-url is configured and no H2 file was found under "
+                    + "plugins/AxPlayerWarps/; nothing to read");
+            return EmptyPlan.INSTANCE;
+        }
+        return new AxPlayerWarpsPlan(connection.orElseThrow(), mapper, log);
+    }
+
+    private enum EmptyPlan implements ImportPlan {
+        INSTANCE;
+
+        @Override
+        public Stream<ImportRecord> records() {
+            return Stream.empty();
+        }
+
+        @Override
+        public void close() {}
+    }
+}

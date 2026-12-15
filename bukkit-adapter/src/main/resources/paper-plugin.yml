@@ -1,0 +1,172 @@
+name: uxmEssentials
+version: '${version}'
+main: com.uxplima.uxmessentials.bootstrap.UxmEssentialsPlugin
+bootstrapper: com.uxplima.uxmessentials.bootstrap.UxmEssentialsBootstrap
+loader: com.uxplima.uxmessentials.bootstrap.UxmEssentialsLoader
+api-version: '26.2'
+
+load: STARTUP
+authors: ['UXPLIMA']
+description: 'All-in-one essentials: homes, warps, teleport, DB-backed economy, kits, player-state, private messages + mail, presence, lightweight moderation, item/world utilities: organised as first-class hot-reloadable feature modules with an EssentialsX migration path.'
+website: 'https://www.uxplima.com/products/355/uxmessentials'
+folia-supported: true
+
+dependencies:
+  server:
+    LuckPerms:
+      load: BEFORE
+      required: false
+    Treasury:
+      load: BEFORE
+      required: false
+    Vault:
+      load: BEFORE
+      required: false
+    PlaceholderAPI:
+      load: BEFORE
+      required: false
+    MiniPlaceholders:
+      load: BEFORE
+      required: false
+    Votifier:
+      load: BEFORE
+      required: false
+    dynmap:
+      load: BEFORE
+      required: false
+    squaremap:
+      load: BEFORE
+      required: false
+    BlueMap:
+      load: BEFORE
+      required: false
+    Lands:
+      load: BEFORE
+      required: false
+    GriefPrevention:
+      load: BEFORE
+      required: false
+    GriefDefender:
+      load: BEFORE
+      required: false
+    ExcellentClaims:
+      load: BEFORE
+      required: false
+    SimpleClaimSystem:
+      load: BEFORE
+      required: false
+    RClaim:
+      load: BEFORE
+      required: false
+    XClaim:
+      load: BEFORE
+      required: false
+    Homestead:
+      load: BEFORE
+      required: false
+    Towny:
+      load: BEFORE
+      required: false
+    Kingdoms:
+      load: BEFORE
+      required: false
+    HuskClaims:
+      load: BEFORE
+      required: false
+    HuskTowns:
+      load: BEFORE
+      required: false
+    Factions:
+      load: BEFORE
+      required: false
+    BentoBox:
+      load: BEFORE
+      required: false
+    Residence:
+      load: BEFORE
+      required: false
+    PlotSquared:
+      load: BEFORE
+      required: false
+    SuperiorSkyblock2:
+      load: BEFORE
+      required: false
+    uxmClaims:
+      load: BEFORE
+      required: false
+    HeadDatabase:
+      load: BEFORE
+      required: false
+    ItemsAdder:
+      load: BEFORE
+      required: false
+    Oraxen:
+      load: BEFORE
+      required: false
+    Nexo:
+      load: BEFORE
+      required: false
+    CraftEngine:
+      load: BEFORE
+      required: false
+    MMOItems:
+      load: BEFORE
+      required: false
+    ExecutableItems:
+      load: BEFORE
+      required: false
+    PlayerPoints:
+      load: BEFORE
+      required: false
+    CoinsEngine:
+      load: BEFORE
+      required: false
+    zEssentials:
+      load: BEFORE
+      required: false
+    EconomyShopGUI:
+      load: BEFORE
+      required: false
+    EconomyShopGUI-Premium:
+      load: BEFORE
+      required: false
+    Jobs:
+      load: BEFORE
+      required: false
+    mcMMO:
+      load: BEFORE
+      required: false
+    WorldGuard:
+      load: BEFORE
+      required: false
+    WorldEdit:
+      load: BEFORE
+      required: false
+    floodgate:
+      load: BEFORE
+      required: false
+    Geyser-Spigot:
+      load: BEFORE
+      required: false
+    AuthMe:
+      load: BEFORE
+      required: false
+    nLogin:
+      load: BEFORE
+      required: false
+    SuperVanish:
+      load: BEFORE
+      required: false
+    PremiumVanish:
+      load: BEFORE
+      required: false
+    CombatLogX:
+      load: BEFORE
+      required: false
+    PvPManager:
+      load: BEFORE
+      required: false
+    ViaVersion:
+      load: BEFORE
+      required: false
+

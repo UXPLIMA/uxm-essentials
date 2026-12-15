@@ -1,0 +1,83 @@
+package com.uxplima.uxmessentials.itemworld.adapter.inbound.command;
+
+import java.util.Map;
+import java.util.Optional;
+
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+
+import io.papermc.paper.command.brigadier.CommandSourceStack;
+import io.papermc.paper.command.brigadier.Commands;
+
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.tree.LiteralCommandNode;
+import com.uxplima.uxmessentials.itemworld.adapter.ItemworldServices;
+import com.uxplima.uxmessentials.itemworld.adapter.outbound.BukkitItemResolver;
+import com.uxplima.uxmessentials.itemworld.domain.ItemQuery;
+import com.uxplima.uxmessentials.itemworld.domain.ItemworldMessageKey;
+import com.uxplima.uxmessentials.itemworld.domain.SubFeatureGroup;
+import com.uxplima.uxmessentials.shared.adapter.inbound.command.CommandRegistration;
+import com.uxplima.uxmessentials.shared.application.permission.ItemworldPermissions;
+import com.uxplima.uxmlib.command.Args;
+import com.uxplima.uxmlib.command.Gate;
+import org.jspecify.annotations.NullMarked;
+
+@NullMarked
+public final class ItemDbCommand extends ItemworldCommandSupport implements CommandRegistration {
+
+    private static final String PERMISSION = ItemworldPermissions.ITEMDB_USE;
+
+    public ItemDbCommand(ItemworldServices services) {
+        super(services, "itemdb", SubFeatureGroup.ITEM_UTILS, "Look up an item's id.");
+    }
+
+    @Override
+    public LiteralCommandNode<CommandSourceStack> build() {
+        return Commands.literal(literal())
+                .requires(Gate.permission(PERMISSION))
+                .executes(ctx -> run(ctx, Optional.empty()))
+                .then(Commands.argument("item", Args.token())
+                        .executes(ctx -> run(ctx, Optional.of(StringArgumentType.getString(ctx, "item")))))
+                .build();
+    }
+
+    @Override
+    public String description() {
+        return describe();
+    }
+
+    private int run(CommandContext<CommandSourceStack> ctx, Optional<String> named) {
+        if (!enabled(ctx)) {
+            return Command.SINGLE_SUCCESS;
+        }
+        Optional<Material> material = named.isPresent() ? namedItem(ctx, named.get()) : heldMaterial(ctx);
+        material.ifPresent(found -> report(ctx, found));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private Optional<Material> namedItem(CommandContext<CommandSourceStack> ctx, String raw) {
+        Optional<Material> material = ItemQuery.parse(raw).flatMap(BukkitItemResolver::material);
+        if (material.isEmpty()) {
+            reply(ctx, ItemworldMessageKey.UNKNOWN_ITEM, Map.of("item", raw));
+        }
+        return material;
+    }
+
+    private Optional<Material> heldMaterial(CommandContext<CommandSourceStack> ctx) {
+        Player player = player(ctx);
+        if (player == null) {
+            return Optional.empty();
+        }
+        return heldItem(ctx, player).map(ItemStack::getType);
+    }
+
+    private void report(CommandContext<CommandSourceStack> ctx, Material material) {
+        reply(
+                ctx,
+                ItemworldMessageKey.ITEMDB_REPORT,
+                Map.of("item", material.getKey().toString(), "max", String.valueOf(material.getMaxStackSize())));
+    }
+}

@@ -1,0 +1,79 @@
+package com.uxplima.uxmessentials.persistence.ranks;
+
+import static com.uxplima.uxmessentials.persistence.jooq.tables.PlayerRanks.PLAYER_RANKS;
+
+import java.time.Clock;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+
+import com.uxplima.uxmessentials.persistence.runtime.JooqRepository;
+import com.uxplima.uxmessentials.ranks.application.port.PlayerRankRepository;
+import com.uxplima.uxmessentials.ranks.domain.PlayerRank;
+import com.uxplima.uxmessentials.ranks.domain.Prestige;
+import com.uxplima.uxmessentials.ranks.domain.RankId;
+import org.jooq.DSLContext;
+import org.jooq.Record;
+
+public final class JooqPlayerRankRepository extends JooqRepository implements PlayerRankRepository {
+
+    private final Clock clock;
+
+    public JooqPlayerRankRepository(DSLContext dsl, Clock clock) {
+        super(dsl);
+        this.clock = Objects.requireNonNull(clock, "clock");
+    }
+
+    @Override
+    public Optional<PlayerRank> find(UUID playerId) {
+        Objects.requireNonNull(playerId, "playerId");
+        return read(dsl -> dsl.selectFrom(PLAYER_RANKS)
+                .where(PLAYER_RANKS.UUID.eq(playerId.toString()))
+                .fetchOptional()
+                .map(JooqPlayerRankRepository::toPlayerRank));
+    }
+
+    @Override
+    public void save(UUID playerId, RankId rankId, Prestige prestige) {
+        Objects.requireNonNull(playerId, "playerId");
+        Objects.requireNonNull(rankId, "rankId");
+        Objects.requireNonNull(prestige, "prestige");
+        write(dsl -> {
+            upsert(dsl, playerId, rankId, prestige);
+            return null;
+        });
+    }
+
+    @Override
+    public Map<UUID, Integer> prestiged() {
+        return read(dsl -> {
+            Map<UUID, Integer> levels = new HashMap<>();
+            dsl.select(PLAYER_RANKS.UUID, PLAYER_RANKS.PRESTIGE)
+                    .from(PLAYER_RANKS)
+                    .where(PLAYER_RANKS.PRESTIGE.gt(0))
+                    .forEach(row -> levels.put(UUID.fromString(row.value1()), row.value2()));
+            return Map.copyOf(levels);
+        });
+    }
+
+    private void upsert(DSLContext dsl, UUID playerId, RankId rankId, Prestige prestige) {
+        long now = clock.instant().toEpochMilli();
+        dsl.insertInto(PLAYER_RANKS)
+                .set(PLAYER_RANKS.UUID, playerId.toString())
+                .set(PLAYER_RANKS.RANK_ID, rankId.value())
+                .set(PLAYER_RANKS.PRESTIGE, prestige.level())
+                .set(PLAYER_RANKS.UPDATED_AT, now)
+                .onConflict(PLAYER_RANKS.UUID)
+                .doUpdate()
+                .set(PLAYER_RANKS.RANK_ID, rankId.value())
+                .set(PLAYER_RANKS.PRESTIGE, prestige.level())
+                .set(PLAYER_RANKS.UPDATED_AT, now)
+                .execute();
+    }
+
+    private static PlayerRank toPlayerRank(Record row) {
+        return new PlayerRank(RankId.of(row.get(PLAYER_RANKS.RANK_ID)), new Prestige(row.get(PLAYER_RANKS.PRESTIGE)));
+    }
+}

@@ -1,0 +1,42 @@
+package com.uxplima.uxmessentials.testing;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+import com.uxplima.uxmessentials.shared.application.port.PlayerLookup;
+import com.uxplima.uxmessentials.shared.domain.PlayerRef;
+
+public final class OnlineLookup implements PlayerLookup {
+
+    private final Map<UUID, PlayerRef> online = new LinkedHashMap<>();
+
+    public OnlineLookup with(PlayerRef... players) {
+        for (PlayerRef player : players) {
+            online.put(player.uuid(), player);
+        }
+        return this;
+    }
+
+    public void leave(PlayerRef player) {
+        online.remove(player.uuid());
+    }
+
+    @Override
+    public Optional<PlayerRef> findOnlineByName(String name) {
+        return online.values().stream()
+                .filter(player -> player.name().equalsIgnoreCase(name))
+                .findFirst();
+    }
+
+    @Override
+    public Optional<PlayerRef> findByUuid(UUID uuid) {
+        return Optional.ofNullable(online.get(uuid));
+    }
+
+    @Override
+    public boolean isOnline(UUID uuid) {
+        return online.containsKey(uuid);
+    }
+}

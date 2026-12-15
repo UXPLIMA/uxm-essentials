@@ -1,0 +1,126 @@
+package com.uxplima.uxmessentials.npc.adapter;
+
+import java.util.Objects;
+
+import com.uxplima.uxmessentials.npc.application.AddNpcAction;
+import com.uxplima.uxmessentials.npc.application.CenterNpc;
+import com.uxplima.uxmessentials.npc.application.ClearNpcActions;
+import com.uxplima.uxmessentials.npc.application.CopyNpc;
+import com.uxplima.uxmessentials.npc.application.CreateNpc;
+import com.uxplima.uxmessentials.npc.application.DeleteNpc;
+import com.uxplima.uxmessentials.npc.application.DescribeNpc;
+import com.uxplima.uxmessentials.npc.application.FixNpc;
+import com.uxplima.uxmessentials.npc.application.InsertNpcAction;
+import com.uxplima.uxmessentials.npc.application.ListNpcActions;
+import com.uxplima.uxmessentials.npc.application.ListNpcEquipment;
+import com.uxplima.uxmessentials.npc.application.ListNpcTypeData;
+import com.uxplima.uxmessentials.npc.application.ListNpcs;
+import com.uxplima.uxmessentials.npc.application.MoveNpc;
+import com.uxplima.uxmessentials.npc.application.MoveNpcAction;
+import com.uxplima.uxmessentials.npc.application.MoveNpcTo;
+import com.uxplima.uxmessentials.npc.application.NearbyNpcs;
+import com.uxplima.uxmessentials.npc.application.RemoveNpcAction;
+import com.uxplima.uxmessentials.npc.application.SetNpcAction;
+import com.uxplima.uxmessentials.npc.application.SetNpcClickCommand;
+import com.uxplima.uxmessentials.npc.application.SetNpcCollidable;
+import com.uxplima.uxmessentials.npc.application.SetNpcDisplayName;
+import com.uxplima.uxmessentials.npc.application.SetNpcEntityType;
+import com.uxplima.uxmessentials.npc.application.SetNpcEquipment;
+import com.uxplima.uxmessentials.npc.application.SetNpcGlowing;
+import com.uxplima.uxmessentials.npc.application.SetNpcInteractionCooldown;
+import com.uxplima.uxmessentials.npc.application.SetNpcLookAtPlayer;
+import com.uxplima.uxmessentials.npc.application.SetNpcMirrorSkin;
+import com.uxplima.uxmessentials.npc.application.SetNpcPose;
+import com.uxplima.uxmessentials.npc.application.SetNpcRange;
+import com.uxplima.uxmessentials.npc.application.SetNpcScale;
+import com.uxplima.uxmessentials.npc.application.SetNpcScope;
+import com.uxplima.uxmessentials.npc.application.SetNpcShowInTab;
+import com.uxplima.uxmessentials.npc.application.SetNpcSkin;
+import com.uxplima.uxmessentials.npc.application.SetNpcSkinSlim;
+import com.uxplima.uxmessentials.npc.application.SetNpcState;
+import com.uxplima.uxmessentials.npc.application.SetNpcTypeData;
+import com.uxplima.uxmessentials.npc.application.TeleportToNpc;
+import org.jspecify.annotations.NullMarked;
+
+@NullMarked
+public record NpcServices(
+        CreateNpc create,
+        DeleteNpc delete,
+        ListNpcs list,
+        NearbyNpcs nearby,
+        DescribeNpc info,
+        TeleportToNpc teleport,
+        MoveNpc move,
+        CopyNpc copy,
+        CenterNpc center,
+        FixNpc fix,
+        SetNpcSkin skin,
+        SetNpcEntityType type,
+        SetNpcClickCommand command,
+        SetNpcLookAtPlayer look,
+        SetNpcEquipment equip,
+        ListNpcEquipment listEquip,
+        SetNpcGlowing glow,
+        SetNpcPose pose,
+        SetNpcScale scale,
+        AddNpcAction addAction,
+        ListNpcActions listActions,
+        RemoveNpcAction removeAction,
+        ClearNpcActions clearActions,
+        InsertNpcAction insertAction,
+        SetNpcAction setAction,
+        MoveNpcAction moveAction,
+        SetNpcTypeData setData,
+        ListNpcTypeData listData,
+        MoveNpcTo moveTo,
+        SetNpcDisplayName displayName,
+        SetNpcInteractionCooldown cooldown,
+        SetNpcMirrorSkin mirror,
+        SetNpcCollidable collidable,
+        SetNpcShowInTab showInTab,
+        SetNpcRange range,
+        SetNpcState state,
+        SetNpcSkinSlim skinSlim,
+        SetNpcScope scope) {
+
+    public NpcServices {
+        Objects.requireNonNull(create, "create");
+        Objects.requireNonNull(delete, "delete");
+        Objects.requireNonNull(list, "list");
+        Objects.requireNonNull(nearby, "nearby");
+        Objects.requireNonNull(info, "info");
+        Objects.requireNonNull(teleport, "teleport");
+        Objects.requireNonNull(move, "move");
+        Objects.requireNonNull(copy, "copy");
+        Objects.requireNonNull(center, "center");
+        Objects.requireNonNull(fix, "fix");
+        Objects.requireNonNull(skin, "skin");
+        Objects.requireNonNull(type, "type");
+        Objects.requireNonNull(command, "command");
+        Objects.requireNonNull(look, "look");
+        Objects.requireNonNull(equip, "equip");
+        Objects.requireNonNull(listEquip, "listEquip");
+        Objects.requireNonNull(glow, "glow");
+        Objects.requireNonNull(pose, "pose");
+        Objects.requireNonNull(scale, "scale");
+        Objects.requireNonNull(addAction, "addAction");
+        Objects.requireNonNull(listActions, "listActions");
+        Objects.requireNonNull(removeAction, "removeAction");
+        Objects.requireNonNull(clearActions, "clearActions");
+        Objects.requireNonNull(insertAction, "insertAction");
+        Objects.requireNonNull(setAction, "setAction");
+        Objects.requireNonNull(moveAction, "moveAction");
+        Objects.requireNonNull(setData, "setData");
+        Objects.requireNonNull(listData, "listData");
+        Objects.requireNonNull(moveTo, "moveTo");
+        Objects.requireNonNull(displayName, "displayName");
+        Objects.requireNonNull(cooldown, "cooldown");
+        Objects.requireNonNull(mirror, "mirror");
+        Objects.requireNonNull(collidable, "collidable");
+        Objects.requireNonNull(showInTab, "showInTab");
+        Objects.requireNonNull(range, "range");
+        Objects.requireNonNull(state, "state");
+        Objects.requireNonNull(skinSlim, "skinSlim");
+        Objects.requireNonNull(scope, "scope");
+    }
+}

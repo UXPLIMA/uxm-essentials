@@ -1,0 +1,206 @@
+package com.uxplima.uxmessentials.shared.adapter.outbound.config;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.stream.Stream;
+
+import com.uxplima.uxmessentials.shared.application.command.CommandOverride;
+import com.uxplima.uxmessentials.shared.application.port.Logger;
+import org.jspecify.annotations.NullMarked;
+import org.spongepowered.configurate.ConfigurateException;
+import org.spongepowered.configurate.ConfigurationNode;
+import org.spongepowered.configurate.hocon.HoconConfigurationLoader;
+
+@NullMarked
+public final class CommandCatalogConfig {
+
+    private static final String COMMANDS_FILE = "commands.conf";
+    private static final String LEGACY_COMMANDS_DIR = "commands";
+    private static final String CONF_SUFFIX = ".conf";
+    private static final String GUI_DEFAULT_KEY = "gui-default";
+    private static final boolean GUI_DEFAULT = true;
+
+    private final Path dataFolder;
+    private final Logger log;
+
+    public CommandCatalogConfig(Path dataFolder, Logger log) {
+        this.dataFolder = Objects.requireNonNull(dataFolder, "dataFolder");
+        this.log = Objects.requireNonNull(log, "log");
+    }
+
+    public record Loaded(Map<String, CommandOverride> overrides, boolean guiDefault) {
+        public Loaded {
+            overrides = Map.copyOf(overrides);
+        }
+    }
+
+    public Map<String, CommandOverride> load() {
+        return loadAll().overrides();
+    }
+
+    public Loaded loadAll() {
+        Path rootFile = dataFolder.resolve(COMMANDS_FILE);
+        Path dir = dataFolder.resolve(LEGACY_COMMANDS_DIR);
+        if (Files.isRegularFile(rootFile)) {
+            warnIfLegacyAlsoExists(dir, rootFile);
+            return readFiles(List.of(rootFile));
+        }
+        if (!Files.isDirectory(dir)) {
+            return new Loaded(Map.of(), GUI_DEFAULT);
+        }
+        if (removeEmptyLegacyDirectory(dir)) {
+            return new Loaded(Map.of(), GUI_DEFAULT);
+        }
+        if (legacyConfFiles(dir).isEmpty()) {
+            return new Loaded(Map.of(), GUI_DEFAULT);
+        }
+        if (migrateSingleLegacyFile(dir, rootFile)) {
+            return readFiles(List.of(rootFile));
+        }
+        log.warn("legacy command catalog directory {} is deprecated; move its files into {}", dir, rootFile);
+        return readLegacyDirectory(dir);
+    }
+
+    private Loaded readLegacyDirectory(Path dir) {
+        return readFiles(legacyConfFiles(dir));
+    }
+
+    private List<Path> legacyConfFiles(Path dir) {
+        try (Stream<Path> listed = Files.list(dir)) {
+            return listed.filter(CommandCatalogConfig::isConfFile)
+                    .sorted(Comparator.comparing(Path::getFileName))
+                    .toList();
+        } catch (IOException failure) {
+            log.error("failed to list command override directory " + dir, failure);
+            return List.of();
+        }
+    }
+
+    private Loaded readFiles(List<Path> files) {
+        Map<String, CommandOverride> result = new HashMap<>();
+        boolean[] guiDefault = {GUI_DEFAULT};
+        files.forEach(file -> readFile(file, result, guiDefault));
+        return new Loaded(result, guiDefault[0]);
+    }
+
+    private boolean migrateSingleLegacyFile(Path dir, Path rootFile) {
+        Path legacyFile = dir.resolve(COMMANDS_FILE);
+        List<Path> configFiles = legacyConfFiles(dir);
+        if (configFiles.size() != 1 || !configFiles.get(0).equals(legacyFile)) {
+            return false;
+        }
+        try {
+            movePreferAtomic(legacyFile, rootFile);
+            tryDeleteEmpty(dir);
+            log.info("migrated command catalog from {} to {}", legacyFile, rootFile);
+            return true;
+        } catch (IOException failure) {
+            log.error("failed to migrate command catalog from " + legacyFile + " to " + rootFile, failure);
+            return false;
+        }
+    }
+
+    private static void movePreferAtomic(Path source, Path target) throws IOException {
+        try {
+            Files.move(source, target, StandardCopyOption.ATOMIC_MOVE);
+        } catch (java.nio.file.AtomicMoveNotSupportedException unsupported) {
+            Files.move(source, target);
+        }
+    }
+
+    private static void tryDeleteEmpty(Path dir) {
+        try {
+            Files.delete(dir);
+        } catch (IOException ignored) {
+            // ignored
+        }
+    }
+
+    private static boolean removeEmptyLegacyDirectory(Path dir) {
+        try (Stream<Path> children = Files.list(dir)) {
+            if (children.findAny().isPresent()) {
+                return false;
+            }
+        } catch (IOException ignored) {
+            return false;
+        }
+        tryDeleteEmpty(dir);
+        return !Files.exists(dir);
+    }
+
+    private void warnIfLegacyAlsoExists(Path dir, Path rootFile) {
+        if (Files.isDirectory(dir) && !legacyConfFiles(dir).isEmpty()) {
+            log.warn("ignoring legacy command catalog directory {} because {} is authoritative", dir, rootFile);
+        }
+    }
+
+    private static boolean isConfFile(Path file) {
+        return Files.isRegularFile(file) && file.getFileName().toString().endsWith(CONF_SUFFIX);
+    }
+
+    private void readFile(Path file, Map<String, CommandOverride> into, boolean[] guiDefault) {
+        ConfigurationNode root;
+        try {
+            root = HoconConfigurationLoader.builder().path(file).build().load();
+        } catch (ConfigurateException failure) {
+            log.error("failed to load command overrides " + file, failure);
+            return;
+        }
+        ConfigurationNode guiDefaultNode = root.node(GUI_DEFAULT_KEY);
+        if (!guiDefaultNode.virtual()) {
+            guiDefault[0] = guiDefaultNode.getBoolean(GUI_DEFAULT);
+        }
+        for (Map.Entry<Object, ? extends ConfigurationNode> entry :
+                root.node("commands").childrenMap().entrySet()) {
+            into.put(String.valueOf(entry.getKey()), parseOverride(entry.getValue()));
+        }
+    }
+
+    private static CommandOverride parseOverride(ConfigurationNode node) {
+        boolean enabled = node.node("enabled").getBoolean(true);
+        String rawName = node.node("name").getString();
+        Optional<String> name = (rawName == null || rawName.isBlank()) ? Optional.empty() : Optional.of(rawName);
+        ConfigurationNode guiNode = node.node("gui");
+        Optional<Boolean> gui = guiNode.virtual() ? Optional.empty() : Optional.of(guiNode.getBoolean());
+        return new CommandOverride(
+                enabled,
+                name,
+                parseAliases(node.node("aliases")),
+                gui,
+                parseLocalizedAliases(node.node("localized-aliases")));
+    }
+
+    private static List<String> parseAliases(ConfigurationNode node) {
+        if (!node.isList()) {
+            return List.of();
+        }
+        List<String> aliases = new ArrayList<>();
+        for (ConfigurationNode child : node.childrenList()) {
+            String value = child.getString();
+            if (value != null) {
+                aliases.add(value);
+            }
+        }
+        return List.copyOf(aliases);
+    }
+
+    private static Map<String, List<String>> parseLocalizedAliases(ConfigurationNode node) {
+        if (!node.isMap()) {
+            return Map.of();
+        }
+        Map<String, List<String>> localized = new LinkedHashMap<>();
+        node.childrenMap().forEach((locale, aliases) -> localized.put(String.valueOf(locale), parseAliases(aliases)));
+        return Collections.unmodifiableMap(localized);
+    }
+}

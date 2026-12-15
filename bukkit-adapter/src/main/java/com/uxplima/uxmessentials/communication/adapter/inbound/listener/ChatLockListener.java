@@ -1,0 +1,44 @@
+package com.uxplima.uxmessentials.communication.adapter.inbound.listener;
+
+import java.util.Objects;
+
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+
+import io.papermc.paper.event.player.AsyncChatEvent;
+
+import com.uxplima.uxmessentials.communication.adapter.ChatLock;
+import com.uxplima.uxmessentials.communication.domain.CommunicationMessageKey;
+import com.uxplima.uxmessentials.shared.adapter.outbound.BukkitRefs;
+import com.uxplima.uxmessentials.shared.application.message.Notifier;
+import com.uxplima.uxmessentials.shared.application.permission.SocialPermissions;
+import org.jspecify.annotations.NullMarked;
+
+@NullMarked
+public final class ChatLockListener implements Listener {
+
+    private static final String BYPASS_PERMISSION = SocialPermissions.COMMUNICATION_CHAT_BYPASS;
+
+    private final ChatLock lock;
+    private final Notifier notifier;
+
+    public ChatLockListener(ChatLock lock, Notifier notifier) {
+        this.lock = Objects.requireNonNull(lock, "lock");
+        this.notifier = Objects.requireNonNull(notifier, "notifier");
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onChat(AsyncChatEvent event) {
+        if (!lock.isLocked()) {
+            return;
+        }
+        Player speaker = event.getPlayer();
+        if (speaker.hasPermission(BYPASS_PERMISSION)) {
+            return;
+        }
+        event.setCancelled(true);
+        notifier.send(BukkitRefs.toRef(speaker), CommunicationMessageKey.CHAT_LOCKED);
+    }
+}

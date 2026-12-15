@@ -1,0 +1,111 @@
+package com.uxplima.uxmessentials.presence.adapter.inbound.gui;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Consumer;
+
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+
+import com.uxplima.uxmessentials.presence.adapter.PresenceServices;
+import com.uxplima.uxmessentials.presence.application.port.PresenceStore;
+import com.uxplima.uxmessentials.presence.domain.PresenceMessageKey;
+import com.uxplima.uxmessentials.shared.adapter.inbound.gui.EditorLayoutDefaults;
+import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiLayouts;
+import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiText;
+import com.uxplima.uxmessentials.shared.adapter.inbound.gui.HubTrail;
+import com.uxplima.uxmessentials.shared.adapter.inbound.gui.SettingsPanelView;
+import com.uxplima.uxmessentials.shared.adapter.outbound.BukkitRefs;
+import com.uxplima.uxmessentials.shared.application.port.Messages;
+import com.uxplima.uxmessentials.shared.domain.PlayerRef;
+import com.uxplima.uxmlib.menu.EntityEditorLayout;
+import com.uxplima.uxmlib.menu.Menus;
+import com.uxplima.uxmlib.menu.property.EditableProperty;
+import com.uxplima.uxmlib.menu.property.ToggleProperty;
+import com.uxplima.uxmlib.scheduler.Scheduler;
+import org.jspecify.annotations.NullMarked;
+
+@NullMarked
+public final class PresenceSettingsView {
+
+    private static final String MODULE = "presence";
+    private static final String LAYOUT = "presence-settings";
+
+    private final SettingsPanelView panel;
+
+    public PresenceSettingsView(
+            GuiText guiText,
+            Scheduler scheduler,
+            GuiLayouts guiLayouts,
+            Messages messages,
+            PresenceServices services,
+            PresenceStore store,
+            Consumer<PlayerRef> vanishToggle,
+            Menus menus,
+            HubTrail trail) {
+        Objects.requireNonNull(trail, "trail");
+        Objects.requireNonNull(guiText, "guiText");
+        Objects.requireNonNull(scheduler, "scheduler");
+        Objects.requireNonNull(guiLayouts, "guiLayouts");
+        Objects.requireNonNull(messages, "messages");
+        Objects.requireNonNull(services, "services");
+        Objects.requireNonNull(store, "store");
+        Objects.requireNonNull(vanishToggle, "vanishToggle");
+        Objects.requireNonNull(menus, "menus");
+        EntityEditorLayout layout =
+                guiLayouts.loadEntityEditor(MODULE, LAYOUT, EditorLayoutDefaults.backOnly(List.of(11, 15), 22));
+        this.panel = SettingsPanelView.builder()
+                .guiText(guiText)
+                .menus(menus)
+                .layout(layout)
+                .hubEntry(trail, "presence")
+                .title(PresenceMessageKey.GUI_SETTINGS_TITLE)
+                .settings(viewer -> settings(messages, scheduler, services, store, vanishToggle, viewer))
+                .build();
+    }
+
+    public void open(Player player, PlayerRef viewer) {
+        panel.open(player, viewer);
+    }
+
+    private static List<EditableProperty> settings(
+            Messages messages,
+            Scheduler scheduler,
+            PresenceServices services,
+            PresenceStore store,
+            Consumer<PlayerRef> vanishToggle,
+            PlayerRef viewer) {
+        return List.of(
+                ToggleProperty.ofBoolean(
+                        PresenceMessageKey.GUI_SETTINGS_AFK.key(),
+                        Material.CLOCK,
+                        () -> store.current(viewer).afk(),
+                        (who, on) -> onOff(messages, BukkitRefs.toRef(who), on),
+                        on -> {
+                            if (store.current(viewer).afk() != on) {
+                                services.markAfk().toggle(viewer, Optional.empty());
+                            }
+                        },
+                        scheduler),
+                ToggleProperty.ofBoolean(
+                        PresenceMessageKey.GUI_SETTINGS_VANISH.key(),
+                        Material.POTION,
+                        () -> store.current(viewer).vanished(),
+                        (who, on) -> onOff(messages, BukkitRefs.toRef(who), on),
+                        on -> {
+                            if (store.current(viewer).vanished() != on) {
+                                vanishToggle.accept(viewer);
+                            }
+                        },
+                        scheduler));
+    }
+
+    private static String onOff(Messages messages, PlayerRef viewer, boolean on) {
+        return messages.resolve(
+                viewer,
+                on ? PresenceMessageKey.GUI_SETTINGS_VALUE_ON : PresenceMessageKey.GUI_SETTINGS_VALUE_OFF,
+                Map.of());
+    }
+}

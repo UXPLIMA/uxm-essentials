@@ -1,0 +1,182 @@
+package com.uxplima.uxmessentials.holograms.adapter.inbound.command;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Supplier;
+
+import org.bukkit.command.CommandSender;
+
+import io.papermc.paper.command.brigadier.CommandSourceStack;
+import io.papermc.paper.command.brigadier.Commands;
+
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.uxplima.uxmessentials.holograms.adapter.HologramServices;
+import com.uxplima.uxmessentials.holograms.domain.HologramName;
+import com.uxplima.uxmessentials.holograms.domain.HologramsMessageKey;
+import com.uxplima.uxmessentials.holograms.domain.Visibility;
+import com.uxplima.uxmessentials.shared.adapter.inbound.command.CommandSuggestions;
+import com.uxplima.uxmessentials.shared.adapter.inbound.command.OffTickNames;
+import com.uxplima.uxmessentials.shared.application.port.Messages;
+import com.uxplima.uxmessentials.shared.application.port.PlayerLookup;
+import com.uxplima.uxmessentials.shared.application.port.Scheduler;
+import com.uxplima.uxmessentials.shared.domain.PlayerRef;
+import com.uxplima.uxmlib.command.Args;
+import com.uxplima.uxmlib.command.Sender;
+import org.jspecify.annotations.NullMarked;
+
+@NullMarked
+final class HologramVisibilityCommand extends HologramCommandSupport {
+
+    private static final List<String> MODES = List.of("ALL", "PERMISSION", "MANUAL");
+
+    private final OffTickNames names;
+
+    HologramVisibilityCommand(
+            HologramServices services,
+            Messages messages,
+            Supplier<? extends Collection<String>> hologramNames,
+            PlayerLookup players,
+            Scheduler scheduler) {
+        super(services, messages, hologramNames);
+        this.names = new OffTickNames(players, scheduler, feedback);
+    }
+
+    List<LiteralArgumentBuilder<CommandSourceStack>> nodes() {
+        return List.of(
+                visibilityNode(), visibilityDistanceNode(), showNode(), hideNode(), blacklistNode(), unblacklistNode());
+    }
+
+    private LiteralArgumentBuilder<CommandSourceStack> showNode() {
+        return Commands.literal("show")
+                .then(nameArgument("name")
+                        .then(CommandSuggestions.playerArgument("player").executes(this::show)));
+    }
+
+    private LiteralArgumentBuilder<CommandSourceStack> hideNode() {
+        return Commands.literal("hide")
+                .then(nameArgument("name")
+                        .then(CommandSuggestions.playerArgument("player").executes(this::hide)));
+    }
+
+    private LiteralArgumentBuilder<CommandSourceStack> blacklistNode() {
+        return Commands.literal("blacklist")
+                .then(nameArgument("name")
+                        .then(CommandSuggestions.playerArgument("player").executes(this::blacklist)));
+    }
+
+    private LiteralArgumentBuilder<CommandSourceStack> unblacklistNode() {
+        return Commands.literal("unblacklist")
+                .then(nameArgument("name")
+                        .then(CommandSuggestions.playerArgument("player").executes(this::unblacklist)));
+    }
+
+    private LiteralArgumentBuilder<CommandSourceStack> visibilityNode() {
+        return Commands.literal("visibility")
+                .then(nameArgument("name")
+                        .then(choiceArgument("mode", MODES)
+                                .executes(this::visibility)
+                                .then(Commands.argument("permission", Args.token())
+                                        .executes(this::visibility))));
+    }
+
+    private LiteralArgumentBuilder<CommandSourceStack> visibilityDistanceNode() {
+        return Commands.literal("visibilitydistance")
+                .then(nameArgument("name")
+                        .then(Commands.argument("blocks", IntegerArgumentType.integer(0))
+                                .executes(this::visibilityDistance)));
+    }
+
+    private int visibility(CommandContext<CommandSourceStack> ctx) {
+        CommandSender sender = Sender.audience(ctx.getSource());
+        Optional<Visibility.Mode> mode = parseMode(ctx.getArgument("mode", String.class));
+        if (mode.isEmpty()) {
+            feedback.send(sender, HologramsMessageKey.HOLOGRAM_VISIBILITY_MODE_INVALID, Map.of());
+            return 0;
+        }
+        return switch (mode.orElseThrow()) {
+            case ALL -> setMode(ctx, Visibility::toEveryone);
+            case MANUAL -> setMode(ctx, Visibility::toManual);
+            case PERMISSION -> permissionMode(ctx, sender);
+        };
+    }
+
+    private int setMode(CommandContext<CommandSourceStack> ctx, java.util.function.UnaryOperator<Visibility> mode) {
+        services.visibility().setMode(actor(ctx), nameArg(ctx), mode);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private int permissionMode(CommandContext<CommandSourceStack> ctx, CommandSender sender) {
+        Optional<String> node = optionalArgument(ctx, "permission");
+        if (node.isEmpty()) {
+            feedback.send(sender, HologramsMessageKey.HOLOGRAM_VISIBILITY_NEEDS_NODE, Map.of());
+            return 0;
+        }
+        services.visibility().setMode(actor(ctx), nameArg(ctx), current -> current.toPermission(node.orElseThrow()));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private int visibilityDistance(CommandContext<CommandSourceStack> ctx) {
+        int blocks = ctx.getArgument("blocks", Integer.class);
+        services.visibility().setDistance(actor(ctx), nameArg(ctx), blocks);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private int show(CommandContext<CommandSourceStack> ctx) {
+        return onTarget(ctx, (actor, name, target) -> services.viewers().show(actor, name, target));
+    }
+
+    private int hide(CommandContext<CommandSourceStack> ctx) {
+        return onTarget(ctx, (actor, name, target) -> services.viewers().hide(actor, name, target));
+    }
+
+    private int blacklist(CommandContext<CommandSourceStack> ctx) {
+        return onTarget(ctx, (actor, name, target) -> services.blacklist().blacklist(actor, name, target));
+    }
+
+    private int unblacklist(CommandContext<CommandSourceStack> ctx) {
+        return onTarget(ctx, (actor, name, target) -> services.blacklist().unblacklist(actor, name, target));
+    }
+
+    private int onTarget(CommandContext<CommandSourceStack> ctx, ViewerChange change) {
+        CommandSender sender = Sender.audience(ctx.getSource());
+        PlayerRef actor = actor(ctx);
+        HologramName name = nameArg(ctx);
+        names.resolve(
+                sender,
+                ctx.getArgument("player", String.class),
+                HologramsMessageKey.HOLOGRAM_PLAYER_NOT_FOUND,
+                target -> names.onSenderThread(sender, () -> change.apply(actor, name, target)));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    @FunctionalInterface
+    private interface ViewerChange {
+        void apply(PlayerRef actor, HologramName name, PlayerRef target);
+    }
+
+    private static Optional<Visibility.Mode> parseMode(String raw) {
+        for (Visibility.Mode mode : Visibility.Mode.values()) {
+            if (mode.name().equalsIgnoreCase(raw)) {
+                return Optional.of(mode);
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static Optional<String> optionalArgument(CommandContext<CommandSourceStack> ctx, String name) {
+        try {
+            return Optional.of(ctx.getArgument(name, String.class));
+        } catch (IllegalArgumentException absent) {
+            return Optional.empty();
+        }
+    }
+
+    private static HologramName nameArg(CommandContext<CommandSourceStack> ctx) {
+        return HologramName.of(ctx.getArgument("name", String.class));
+    }
+}

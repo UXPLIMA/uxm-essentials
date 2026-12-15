@@ -1,0 +1,22 @@
+package com.uxplima.uxmessentials.holograms.adapter.inbound.gui;
+
+import java.util.function.BiConsumer;
+
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+
+import com.uxplima.uxmessentials.shared.domain.message.MessageKey;
+import com.uxplima.uxmlib.menu.property.AbstractActionButton;
+import com.uxplima.uxmlib.scheduler.Scheduler;
+
+public final class ActionProperty extends AbstractActionButton {
+
+    public ActionProperty(
+            MessageKey label,
+            Material icon,
+            String valueHint,
+            BiConsumer<Player, Runnable> handler,
+            Scheduler scheduler) {
+        super(label.key(), icon, valueHint, handler, scheduler);
+    }
+}

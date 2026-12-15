@@ -1,0 +1,112 @@
+package com.uxplima.uxmessentials.custommenus.adapter.inbound.gui;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Supplier;
+
+import org.bukkit.Material;
+import org.bukkit.inventory.ItemStack;
+
+import com.uxplima.uxmessentials.custommenus.adapter.spec.MenuEditSession;
+import com.uxplima.uxmessentials.custommenus.domain.CustomMenusMessageKey;
+import com.uxplima.uxmessentials.shared.adapter.inbound.gui.GuiText;
+import com.uxplima.uxmessentials.shared.adapter.outbound.BukkitRefs;
+import com.uxplima.uxmlib.item.ItemBuilder;
+import com.uxplima.uxmlib.menu.binding.MenuSchema;
+import com.uxplima.uxmlib.menu.property.EditableProperty;
+import com.uxplima.uxmlib.menu.property.PropertyClick;
+import com.uxplima.uxmlib.menu.property.SelectorButton;
+import com.uxplima.uxmlib.menu.spec.ClickKind;
+import org.jspecify.annotations.NullMarked;
+
+@NullMarked
+public final class MenuClickActionsView {
+
+    private static final List<ClickKind> GESTURES = List.of(ClickKind.values());
+
+    private static final int GESTURE_ROWS = 3;
+    private static final List<Integer> GESTURE_SLOTS = List.of(10, 11, 12, 13, 14, 15, 16, 19, 20);
+    private static final int BACK_SLOT = 22;
+
+    private static final Material GESTURE_ICON = Material.LEVER;
+    private static final Material BACK_ICON = Material.FEATHER;
+    private static final Material FILLER = Material.GRAY_STAINED_GLASS_PANE;
+
+    private final GuiText guiText;
+    private final MenuRefListEditor refList;
+    private final Supplier<MenuSchema> schema;
+
+    public MenuClickActionsView(GuiText guiText, MenuRefListEditor refList, Supplier<MenuSchema> schema) {
+        this.guiText = Objects.requireNonNull(guiText, "guiText");
+        this.refList = Objects.requireNonNull(refList, "refList");
+        this.schema = Objects.requireNonNull(schema, "schema");
+    }
+
+    EditableProperty row(MenuEditSession session, String itemId) {
+        Objects.requireNonNull(session, "session");
+        Objects.requireNonNull(itemId, "itemId");
+        return new MenuOpenerProperty(
+                CustomMenusMessageKey.MENU_ACTION_EDITOR_CLICK_ACTIONS,
+                GESTURE_ICON,
+                viewer -> Integer.toString(totalActions(session, itemId)),
+                context -> openGestures(context, session, itemId));
+    }
+
+    private void openGestures(PropertyClick context, MenuEditSession session, String itemId) {
+        List<SelectorButton> buttons = new ArrayList<>();
+        for (int i = 0; i < GESTURES.size() && i < GESTURE_SLOTS.size(); i++) {
+            ClickKind kind = GESTURES.get(i);
+            buttons.add(SelectorButton.of(
+                    GESTURE_SLOTS.get(i),
+                    gestureIcon(context, session, itemId, kind),
+                    () -> openGestureActions(context, session, itemId, kind)));
+        }
+        buttons.add(SelectorButton.of(BACK_SLOT, backIcon(context), context.reopen()));
+        context.opener()
+                .openSelector(
+                        context.viewer(),
+                        guiText.text(
+                                BukkitRefs.toRef(context.viewer()),
+                                CustomMenusMessageKey.MENU_ACTION_EDITOR_GESTURE_TITLE),
+                        GESTURE_ROWS,
+                        FILLER,
+                        buttons);
+    }
+
+    private void openGestureActions(PropertyClick context, MenuEditSession session, String itemId, ClickKind kind) {
+        MenuRefListEditor.RefList list = new MenuRefListEditor.RefList(
+                CustomMenusMessageKey.MENU_ACTION_EDITOR_ACTIONS_TITLE,
+                Map.of("gesture", kind.name()),
+                schema.get().actionIds(),
+                () -> session.clickActions(itemId, kind),
+                refs -> session.setClickActions(itemId, kind, refs),
+                () -> openGestures(context, session, itemId));
+        refList.open(context, list);
+    }
+
+    private int totalActions(MenuEditSession session, String itemId) {
+        int total = 0;
+        for (ClickKind kind : GESTURES) {
+            total += session.clickActions(itemId, kind).size();
+        }
+        return total;
+    }
+
+    private ItemStack gestureIcon(PropertyClick context, MenuEditSession session, String itemId, ClickKind kind) {
+        int count = session.clickActions(itemId, kind).size();
+        return ItemBuilder.of(GESTURE_ICON)
+                .name(guiText.text(
+                        BukkitRefs.toRef(context.viewer()),
+                        CustomMenusMessageKey.MENU_ACTION_EDITOR_GESTURE,
+                        Map.of("gesture", kind.name(), "count", Integer.toString(count))))
+                .build();
+    }
+
+    private ItemStack backIcon(PropertyClick context) {
+        return ItemBuilder.of(BACK_ICON)
+                .name(guiText.text(BukkitRefs.toRef(context.viewer()), CustomMenusMessageKey.MENU_ACTION_EDITOR_BACK))
+                .build();
+    }
+}

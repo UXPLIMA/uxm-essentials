@@ -1,0 +1,25 @@
+package com.uxplima.uxmessentials.persistence.lookup;
+
+import static com.uxplima.uxmessentials.persistence.jooq.tables.PlayerNames.PLAYER_NAMES;
+
+import java.util.Objects;
+import java.util.UUID;
+
+import com.uxplima.uxmessentials.persistence.runtime.JooqRepository;
+import com.uxplima.uxmessentials.shared.application.port.KnownAccounts;
+import org.jooq.DSLContext;
+import org.jspecify.annotations.NullMarked;
+
+@NullMarked
+public final class JooqKnownAccounts extends JooqRepository implements KnownAccounts {
+
+    public JooqKnownAccounts(DSLContext dsl) {
+        super(dsl);
+    }
+
+    @Override
+    public boolean known(UUID player) {
+        Objects.requireNonNull(player, "player");
+        return read(dsl -> dsl.fetchExists(PLAYER_NAMES, PLAYER_NAMES.UUID.eq(player.toString())));
+    }
+}

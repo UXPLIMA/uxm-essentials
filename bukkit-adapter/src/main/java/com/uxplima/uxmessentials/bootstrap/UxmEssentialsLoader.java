@@ -1,0 +1,45 @@
+package com.uxplima.uxmessentials.bootstrap;
+
+import io.papermc.paper.plugin.loader.PluginClasspathBuilder;
+import io.papermc.paper.plugin.loader.PluginLoader;
+import io.papermc.paper.plugin.loader.library.impl.MavenLibraryResolver;
+
+import com.uxplima.uxmessentials.loader.LoaderDependencies;
+import org.eclipse.aether.artifact.DefaultArtifact;
+import org.eclipse.aether.graph.Dependency;
+import org.eclipse.aether.repository.RemoteRepository;
+import org.jspecify.annotations.NullMarked;
+
+@NullMarked
+public final class UxmEssentialsLoader implements PluginLoader {
+
+    @Override
+    public void classloader(PluginClasspathBuilder classpath) {
+        MavenLibraryResolver resolver = new MavenLibraryResolver();
+
+        for (LoaderDependencies.Repository repo :
+                LoaderDependencies.repositories(MavenLibraryResolver.MAVEN_CENTRAL_DEFAULT_MIRROR)) {
+            resolver.addRepository(new RemoteRepository.Builder(repo.id(), "default", repo.url()).build());
+        }
+
+        resolver.addDependency(new Dependency(new DefaultArtifact("com.zaxxer:HikariCP:6.2.1"), null));
+        resolver.addDependency(new Dependency(new DefaultArtifact("org.xerial:sqlite-jdbc:3.49.1.0"), null));
+        resolver.addDependency(new Dependency(new DefaultArtifact("org.mariadb.jdbc:mariadb-java-client:3.5.3"), null));
+        resolver.addDependency(new Dependency(new DefaultArtifact("org.postgresql:postgresql:42.7.4"), null));
+        resolver.addDependency(new Dependency(new DefaultArtifact("com.h2database:h2:2.4.240"), null));
+        resolver.addDependency(new Dependency(new DefaultArtifact("org.flywaydb:flyway-core:10.19.0"), null));
+        resolver.addDependency(
+                new Dependency(new DefaultArtifact("org.flywaydb:flyway-database-postgresql:10.19.0"), null));
+        resolver.addDependency(new Dependency(new DefaultArtifact("org.flywaydb:flyway-mysql:10.19.0"), null));
+        resolver.addDependency(new Dependency(new DefaultArtifact("org.jooq:jooq:3.20.20"), null));
+        resolver.addDependency(
+                new Dependency(new DefaultArtifact("com.github.ben-manes.caffeine:caffeine:3.1.8"), null));
+        resolver.addDependency(new Dependency(new DefaultArtifact(LoaderDependencies.configurateHocon()), null));
+        resolver.addDependency(new Dependency(
+                new DefaultArtifact("org.spongepowered:configurate-yaml:" + LoaderDependencies.CONFIGURATE_VERSION),
+                null));
+        resolver.addDependency(new Dependency(new DefaultArtifact("com.google.code.gson:gson:2.11.0"), null));
+
+        classpath.addLibrary(resolver);
+    }
+}

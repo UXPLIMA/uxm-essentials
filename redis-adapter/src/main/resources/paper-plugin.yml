@@ -1,0 +1,15 @@
+name: uxmEssentials-redis
+version: '${version}'
+main: com.uxplima.uxmessentials.redis.UxmEssentialsRedisPlugin
+api-version: '26.2'
+authors: ['UXPLIMA']
+description: 'Optional Redis pub/sub transport for the uxmEssentials cross-server bus. Drop this jar in plugins/ and set network.transport=redis to sync homes/warps/economy/vaults over Redis with no proxy.'
+website: 'https://www.uxplima.com/products/355/uxmessentials'
+folia-supported: true
+
+dependencies:
+  server:
+    uxmEssentials:
+      load: AFTER
+      required: true
+      join-classpath: true

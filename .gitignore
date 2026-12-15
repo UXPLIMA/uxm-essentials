@@ -1,0 +1,31 @@
+# Gradle
+.gradle/
+build/
+.kotlin/
+!gradle-wrapper.jar
+
+# Editors
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local servers and logs
+run/
+*.log
+hs_err_pid*
+replay_pid*
+
+# Secrets
+.env
+.env.*
+*.keystore
+*.pem
+*.key
+
+# Session settings written by tools/setup.sh of the workspace
+.claude/settings.local.json

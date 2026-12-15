@@ -1,0 +1,224 @@
+package com.uxplima.uxmessentials.teleport.adapter.outbound;
+
+import java.time.Clock;
+import java.util.Objects;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BooleanSupplier;
+
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.entity.Player;
+
+import com.uxplima.uxmessentials.shared.adapter.outbound.BukkitRefs;
+import com.uxplima.uxmessentials.shared.application.port.DomainEventPublisher;
+import com.uxplima.uxmessentials.shared.application.port.Logger;
+import com.uxplima.uxmessentials.shared.application.port.Scheduler;
+import com.uxplima.uxmessentials.shared.domain.PlayerRef;
+import com.uxplima.uxmessentials.shared.domain.Position;
+import com.uxplima.uxmessentials.teleport.adapter.TeleportRefs;
+import com.uxplima.uxmessentials.teleport.application.port.BackLocationStore;
+import com.uxplima.uxmessentials.teleport.application.port.TeleportExecutor;
+import com.uxplima.uxmessentials.teleport.domain.BackLocation;
+import com.uxplima.uxmessentials.teleport.domain.Destination;
+import com.uxplima.uxmessentials.teleport.domain.TeleportKind;
+import com.uxplima.uxmessentials.teleport.domain.event.PlayerTeleported;
+import org.jspecify.annotations.NullMarked;
+
+@NullMarked
+public final class AsyncTeleportExecutor implements TeleportExecutor {
+
+    private final Scheduler scheduler;
+    private final BackLocationStore backStore;
+    private final DomainEventPublisher events;
+    private final Logger log;
+    private final Clock clock;
+    private final BooleanSupplier centerToggle;
+    private final TeleportArrivalHud arrivalHud;
+    private final TeleportArrivalEffects arrivalEffects;
+
+    public AsyncTeleportExecutor(
+            Scheduler scheduler,
+            BackLocationStore backStore,
+            DomainEventPublisher events,
+            Logger log,
+            Clock clock,
+            BooleanSupplier centerToggle,
+            TeleportArrivalHud arrivalHud,
+            TeleportArrivalEffects arrivalEffects) {
+        this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
+        this.backStore = Objects.requireNonNull(backStore, "backStore");
+        this.events = Objects.requireNonNull(events, "events");
+        this.log = Objects.requireNonNull(log, "log");
+        this.clock = Objects.requireNonNull(clock, "clock");
+        this.centerToggle = Objects.requireNonNull(centerToggle, "centerToggle");
+        this.arrivalHud = Objects.requireNonNull(arrivalHud, "arrivalHud");
+        this.arrivalEffects = Objects.requireNonNull(arrivalEffects, "arrivalEffects");
+    }
+
+    @Override
+    public void teleport(PlayerRef who, Destination destination, TeleportKind kind) {
+        teleport(who, destination, kind, AsyncTeleportExecutor::noOnLanded);
+    }
+
+    private static void noOnLanded() {}
+
+    private static void noOnFailed() {}
+
+    @Override
+    public void teleport(PlayerRef who, Destination destination, TeleportKind kind, Runnable onLanded) {
+        teleport(who, destination, kind, onLanded, AsyncTeleportExecutor::noOnFailed);
+    }
+
+    @Override
+    public void teleport(
+            PlayerRef who, Destination destination, TeleportKind kind, Runnable onLanded, Runnable onFailed) {
+        Objects.requireNonNull(who, "who");
+        Objects.requireNonNull(destination, "destination");
+        Objects.requireNonNull(kind, "kind");
+        Objects.requireNonNull(onLanded, "onLanded");
+        Objects.requireNonNull(onFailed, "onFailed");
+        Arrival arrival = new Arrival(onLanded, onFailed);
+        scheduler.onEntity(who, () -> hop(who, destination, kind, arrival, true, true), arrival::failed);
+    }
+
+    @Override
+    public void relocate(PlayerRef who, Destination destination, TeleportKind kind, Runnable onLanded) {
+        Objects.requireNonNull(who, "who");
+        Objects.requireNonNull(destination, "destination");
+        Objects.requireNonNull(kind, "kind");
+        Objects.requireNonNull(onLanded, "onLanded");
+        scheduler.onEntity(
+                who,
+                () -> hop(
+                        who,
+                        destination,
+                        kind,
+                        new Arrival(onLanded, AsyncTeleportExecutor::noOnFailed),
+                        false,
+                        false));
+    }
+
+    private static final class Arrival {
+
+        private final Runnable onLanded;
+        private final Runnable onFailed;
+        private final AtomicBoolean settled = new AtomicBoolean();
+
+        Arrival(Runnable onLanded, Runnable onFailed) {
+            this.onLanded = onLanded;
+            this.onFailed = onFailed;
+        }
+
+        void landed() {
+            if (settled.compareAndSet(false, true)) {
+                onLanded.run();
+            }
+        }
+
+        void failed() {
+            if (settled.compareAndSet(false, true)) {
+                onFailed.run();
+            }
+        }
+    }
+
+    private void hop(
+            PlayerRef who,
+            Destination destination,
+            TeleportKind kind,
+            Arrival arrival,
+            boolean captureBack,
+            boolean showArrival) {
+        try {
+            dispatch(who, destination, kind, arrival, captureBack, showArrival);
+        } catch (RuntimeException failure) {
+            log.error("teleport of " + who.name() + " failed before the hop", failure);
+            arrival.failed();
+        }
+    }
+
+    private void dispatch(
+            PlayerRef who,
+            Destination destination,
+            TeleportKind kind,
+            Arrival arrival,
+            boolean captureBack,
+            boolean showArrival) {
+        Player player = Bukkit.getPlayer(who.uuid());
+        if (player == null || !player.isOnline()) {
+            arrival.failed();
+            return;
+        }
+        Position target = applyCentering(resolveTarget(destination));
+        Location to = locationFor(target);
+        if (to == null) {
+            log.warn("teleport target world unloaded for {}", who.name());
+            arrival.failed();
+            return;
+        }
+        Position from = TeleportRefs.positionOf(player);
+        if (captureBack) {
+            captureBack(who, from);
+        }
+        var ignored = player.teleportAsync(to)
+                .whenComplete((ok, err) -> onArrival(who, kind, from, target, ok, err, arrival, showArrival));
+    }
+
+    private void onArrival(
+            PlayerRef who,
+            TeleportKind kind,
+            Position from,
+            Position to,
+            Boolean ok,
+            Throwable err,
+            Arrival arrival,
+            boolean showArrival) {
+        if (err != null) {
+            log.warn("teleport failed for {}: {}", who.name(), String.valueOf(err.getMessage()));
+            arrival.failed();
+            return;
+        }
+        if (!Boolean.TRUE.equals(ok)) {
+            arrival.failed();
+            return;
+        }
+        LandedHop.report(
+                scheduler,
+                log,
+                who,
+                () -> {
+                    events.publish(new PlayerTeleported(who, kind, from, to));
+                    if (showArrival) {
+                        arrivalHud.arrived(who, kind);
+                        arrivalEffects.arrived(who, kind);
+                    }
+                },
+                arrival::landed);
+    }
+
+    private Position applyCentering(Position target) {
+        return centerToggle.getAsBoolean() ? target.atBlockCenter() : target;
+    }
+
+    private Position resolveTarget(Destination destination) {
+        return destination
+                .follow()
+                .map(follow -> liveOrSeed(follow, destination.position()))
+                .orElse(destination.position());
+    }
+
+    private Position liveOrSeed(PlayerRef follow, Position seed) {
+        Player live = Bukkit.getPlayer(follow.uuid());
+        return live != null && live.isOnline() ? TeleportRefs.positionOf(live) : seed;
+    }
+
+    private void captureBack(PlayerRef who, Position from) {
+        backStore.capture(who, BackLocation.beforeTeleport(from, clock.instant()));
+    }
+
+    private static @org.jspecify.annotations.Nullable Location locationFor(Position position) {
+        World world = Bukkit.getWorld(position.world().uid());
+        return world == null ? null : BukkitRefs.toLocation(world, position);
+    }
+}

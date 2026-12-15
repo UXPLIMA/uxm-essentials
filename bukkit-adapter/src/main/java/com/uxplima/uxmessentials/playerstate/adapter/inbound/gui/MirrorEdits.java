@@ -1,0 +1,753 @@
+package com.uxplima.uxmessentials.playerstate.adapter.inbound.gui;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
+
+import com.uxplima.uxmessentials.playerstate.adapter.outbound.playerdata.OfflineSnapshot;
+import com.uxplima.uxmessentials.playerstate.adapter.outbound.playerdata.SaveOutcome;
+import com.uxplima.uxmessentials.playerstate.adapter.outbound.playerdata.SaveResult;
+import com.uxplima.uxmessentials.playerstate.domain.PlayerstateMessageKey;
+import com.uxplima.uxmessentials.shared.application.message.Notifier;
+import com.uxplima.uxmessentials.shared.application.port.Logger;
+import com.uxplima.uxmessentials.shared.application.port.Scheduler;
+import com.uxplima.uxmessentials.shared.domain.PlayerRef;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
+
+@NullMarked
+final class MirrorEdits<I> {
+
+    static final Duration WAIT = Duration.ofSeconds(3);
+
+    static final Duration OPEN_WAIT = Duration.ofSeconds(10);
+
+    enum Cause {
+        CLOSED,
+        DISCONNECT,
+        STOP
+    }
+
+    interface Items<I> {
+
+        boolean nothing(@Nullable I item);
+
+        boolean same(I a, I b);
+
+        boolean similar(I a, I b);
+
+        int amount(I item);
+
+        I withAmount(I item, int amount);
+
+        String describe(I item);
+    }
+
+    interface Targets<I> {
+
+        boolean online(PlayerRef player);
+
+        List<@Nullable I> contents(PlayerRef target, MirrorKind kind);
+
+        @Nullable I slot(PlayerRef target, MirrorKind kind, int slot);
+
+        void set(PlayerRef target, MirrorKind kind, int slot, @Nullable I item);
+    }
+
+    interface Viewers<I> {
+
+        boolean online(PlayerRef viewer);
+
+        List<I> take(PlayerRef viewer, List<I> items);
+
+        void give(PlayerRef viewer, List<I> items);
+
+        boolean fits(PlayerRef viewer, I item);
+
+        void open(Edit<I> edit);
+
+        Optional<List<@Nullable I>> window(Edit<I> edit);
+
+        void close(Edit<I> edit);
+    }
+
+    interface Stored<I> {
+
+        OfflineSnapshot<I> read(UUID player, MirrorKind kind);
+
+        SaveResult save(
+                UUID player,
+                MirrorKind kind,
+                OfflineSnapshot<I> base,
+                Map<Integer, @Nullable I> changes,
+                Predicate<Set<Integer>> partly);
+    }
+
+    private enum State {
+        PENDING,
+        OPEN,
+        SAVING,
+        DONE
+    }
+
+    private record Container(UUID player, MirrorKind kind) {}
+
+    private static final class Lease {
+
+        private final PlayerRef editor;
+        private final CompletableFuture<Void> released = new CompletableFuture<>();
+
+        Lease(PlayerRef editor) {
+            this.editor = editor;
+        }
+    }
+
+    static final class Edit<I> {
+
+        private final PlayerRef viewer;
+        private final PlayerRef target;
+        private final MirrorKind kind;
+        private final List<@Nullable I> base;
+        private final @Nullable OfflineSnapshot<I> stored;
+        private final @Nullable Lease lease;
+        private final Runnable shown;
+        private final AtomicReference<State> state = new AtomicReference<>(State.PENDING);
+        private final AtomicBoolean started = new AtomicBoolean();
+        private final CompletableFuture<SaveResult> result = new CompletableFuture<>();
+        private volatile @Nullable Supplier<SaveResult> work;
+        private volatile List<@Nullable I> contents = List.of();
+        private volatile List<Integer> changed = List.of();
+        private final Set<Integer> written = ConcurrentHashMap.newKeySet();
+
+        private Edit(
+                PlayerRef viewer,
+                PlayerRef target,
+                MirrorKind kind,
+                List<@Nullable I> base,
+                @Nullable OfflineSnapshot<I> stored,
+                @Nullable Lease lease,
+                Runnable shown) {
+            this.viewer = viewer;
+            this.target = target;
+            this.kind = kind;
+            this.base = copyOf(base);
+            this.stored = stored;
+            this.lease = lease;
+            this.shown = shown;
+        }
+
+        PlayerRef viewer() {
+            return viewer;
+        }
+
+        PlayerRef target() {
+            return target;
+        }
+
+        MirrorKind kind() {
+            return kind;
+        }
+
+        List<@Nullable I> base() {
+            return base;
+        }
+
+        boolean editable() {
+            return lease != null;
+        }
+
+        boolean accepting() {
+            State now = state.get();
+            return editable() && (now == State.PENDING || now == State.OPEN);
+        }
+
+        private Edit<I> viewOnly() {
+            return new Edit<>(viewer, target, kind, base, stored, null, shown);
+        }
+    }
+
+    private final Scheduler scheduler;
+    private final Items<I> items;
+    private final Targets<I> targets;
+    private final Viewers<I> viewers;
+    private final Stored<I> stored;
+    private final Notifier notifier;
+    private final Logger log;
+    private final Set<Edit<I>> edits = ConcurrentHashMap.newKeySet();
+    private final Map<Container, Lease> leases = new ConcurrentHashMap<>();
+    private volatile boolean stopping;
+
+    MirrorEdits(
+            Scheduler scheduler,
+            Items<I> items,
+            Targets<I> targets,
+            Viewers<I> viewers,
+            Stored<I> stored,
+            Notifier notifier,
+            Logger log) {
+        this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
+        this.items = Objects.requireNonNull(items, "items");
+        this.targets = Objects.requireNonNull(targets, "targets");
+        this.viewers = Objects.requireNonNull(viewers, "viewers");
+        this.stored = Objects.requireNonNull(stored, "stored");
+        this.notifier = Objects.requireNonNull(notifier, "notifier");
+        this.log = Objects.requireNonNull(log, "log");
+    }
+
+    void openOnline(PlayerRef viewer, PlayerRef target, MirrorKind kind, boolean wantsEdit, Runnable shown) {
+        Container container = new Container(target.uuid(), kind);
+        scheduler.onEntity(target, () -> {
+            if (!targets.online(target)) {
+                return;
+            }
+            Lease lease = wantsEdit ? lease(container, viewer) : null;
+            PlayerRef heldBy = wantsEdit && lease == null ? editorOf(container) : null;
+            List<@Nullable I> contents = targets.contents(target, kind);
+            show(new Edit<>(viewer, target, kind, contents, null, lease, shown), container, heldBy);
+        });
+    }
+
+    void openOffline(PlayerRef viewer, PlayerRef target, MirrorKind kind, boolean wantsEdit, Runnable shown) {
+        Container container = new Container(target.uuid(), kind);
+        scheduler.async(() -> {
+            Lease lease = wantsEdit ? leaseAfterSave(container, viewer) : null;
+            PlayerRef heldBy = wantsEdit && lease == null ? editorOf(container) : null;
+            OfflineSnapshot<I> snapshot = stored.read(target.uuid(), kind);
+            SaveOutcome problem = snapshot.problem().orElse(null);
+            if (problem != null) {
+                release(container, lease);
+                notifier.send(viewer, readProblem(problem), Map.of("player", target.name()));
+                return;
+            }
+            if (lease != null && !snapshot.editable()) {
+                release(container, lease);
+                lease = null;
+                notifier.send(viewer, PlayerstateMessageKey.OFFLINE_VIEW_ONLY_OLD, Map.of("player", target.name()));
+            }
+            show(
+                    new Edit<>(viewer, target, kind, Arrays.asList(snapshot.items()), snapshot, lease, shown),
+                    container,
+                    heldBy);
+        });
+    }
+
+    private void show(Edit<I> edit, Container container, @Nullable PlayerRef heldBy) {
+        scheduler.onEntity(
+                edit.viewer,
+                () -> {
+                    if (stopping || !viewers.online(edit.viewer)) {
+                        release(container, edit.lease);
+                        return;
+                    }
+                    boolean settling = edit.editable() && settling(edit.viewer.uuid());
+                    Edit<I> shown = edit;
+                    if (settling) {
+                        release(container, edit.lease);
+                        shown = edit.viewOnly();
+                    }
+                    edits.add(shown);
+                    viewers.open(shown);
+                    Edit<I> asked = shown;
+                    scheduler.laterGlobal(
+                            OPEN_WAIT,
+                            () -> scheduler.onEntity(edit.viewer, () -> unlessShown(asked), () -> notShown(asked)));
+                    if (settling) {
+                        notifier.send(edit.viewer, PlayerstateMessageKey.MIRROR_VIEW_ONLY_SAVING, Map.of());
+                    } else if (heldBy != null) {
+                        notifier.send(
+                                edit.viewer,
+                                PlayerstateMessageKey.MIRROR_VIEW_ONLY_EDITED,
+                                Map.of("editor", heldBy.name()));
+                    }
+                },
+                () -> release(container, edit.lease));
+    }
+
+    boolean opening(Edit<I> edit) {
+        State now = edit.state.get();
+        return now == State.PENDING || now == State.OPEN;
+    }
+
+    void shown(Edit<I> edit) {
+        if (edit.state.compareAndSet(State.PENDING, State.OPEN)) {
+            edit.shown.run();
+        }
+    }
+
+    void notShown(Edit<I> edit) {
+        if (edit.state.compareAndSet(State.PENDING, State.DONE)) {
+            forget(edit);
+        }
+    }
+
+    private void unlessShown(Edit<I> edit) {
+        if (edit.state.get() != State.PENDING) {
+            return;
+        }
+        if (viewers.window(edit).isPresent()) {
+            shown(edit);
+        } else {
+            notShown(edit);
+        }
+    }
+
+    private void forget(Edit<I> edit) {
+        edits.remove(edit);
+        release(new Container(edit.target.uuid(), edit.kind), edit.lease);
+        viewers.close(edit);
+    }
+
+    private boolean settling(UUID viewer) {
+        for (Edit<I> edit : edits) {
+            if (edit.viewer.uuid().equals(viewer) && edit.editable() && edit.state.get() == State.SAVING) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private @Nullable Lease lease(Container container, PlayerRef viewer) {
+        Lease lease = new Lease(viewer);
+        return leases.putIfAbsent(container, lease) == null ? lease : null;
+    }
+
+    private @Nullable Lease leaseAfterSave(Container container, PlayerRef viewer) {
+        Lease held = leases.get(container);
+        if (held != null && saving(container)) {
+            try {
+                held.released.get(WAIT.toMillis(), TimeUnit.MILLISECONDS);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            } catch (TimeoutException | ExecutionException slow) {
+                // ignored
+            }
+        }
+        return lease(container, viewer);
+    }
+
+    private boolean saving(Container container) {
+        Lease lease = leases.get(container);
+        for (Edit<I> edit : edits) {
+            if (edit.lease == lease && edit.state.get() == State.SAVING) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private @Nullable PlayerRef editorOf(Container container) {
+        Lease lease = leases.get(container);
+        return lease == null ? null : lease.editor;
+    }
+
+    private void release(Container container, @Nullable Lease lease) {
+        if (lease != null) {
+            leases.remove(container, lease);
+            lease.released.complete(null);
+        }
+    }
+
+    void closed(Edit<I> edit, List<@Nullable I> contents, Cause cause) {
+        if (!edit.state.compareAndSet(State.OPEN, State.SAVING)
+                && !edit.state.compareAndSet(State.PENDING, State.SAVING)) {
+            return;
+        }
+        Container container = new Container(edit.target.uuid(), edit.kind);
+        edit.contents = copyOf(contents);
+        edit.changed = changed(edit.base, edit.contents);
+        if (!edit.editable() || edit.changed.isEmpty()) {
+            release(container, edit.lease);
+            settle(edit);
+            return;
+        }
+        boolean now = cause != Cause.CLOSED || stopping;
+        if (targets.online(edit.target)) {
+            edit.work = () -> applyLive(edit);
+            if (now) {
+                edit.started.set(true);
+                deliver(
+                        edit,
+                        container,
+                        scheduler.ownsEntity(edit.target)
+                                ? run(edit, () -> applyLive(edit))
+                                : SaveResult.of(SaveOutcome.PLAYER_PRESENT));
+                conclude(edit);
+            } else {
+                scheduler.onEntity(edit.target, () -> runOnce(edit, container), () -> {
+                    if (edit.started.compareAndSet(false, true)) {
+                        deliver(edit, container, SaveResult.of(SaveOutcome.PLAYER_PRESENT));
+                    }
+                    afterResult(edit);
+                });
+            }
+        } else if (edit.stored == null) {
+            deliver(edit, container, SaveResult.of(SaveOutcome.PLAYER_PRESENT));
+            conclude(edit);
+        } else {
+            OfflineSnapshot<I> base = edit.stored;
+            edit.work = () -> stored.save(
+                    edit.target.uuid(), edit.kind, base, changes(edit), conflicts -> partly(edit, conflicts));
+            if (now) {
+                edit.started.set(true);
+                deliver(edit, container, run(edit, Objects.requireNonNull(edit.work)));
+                conclude(edit);
+            } else {
+                scheduler.async(() -> runOnce(edit, container));
+            }
+        }
+    }
+
+    private void runOnce(Edit<I> edit, Container container) {
+        if (edit.started.compareAndSet(false, true)) {
+            deliver(edit, container, run(edit, Objects.requireNonNull(edit.work)));
+        }
+        afterResult(edit);
+    }
+
+    private SaveResult run(Edit<I> edit, Supplier<SaveResult> work) {
+        try {
+            return work.get();
+        } catch (RuntimeException | LinkageError failure) {
+            log.error(
+                    "event=mirror_edit_save_failed viewer=" + edit.viewer.name() + " target=" + edit.target.name()
+                            + " container=" + edit.kind.label(),
+                    failure);
+            Set<Integer> kept = rollBack(edit);
+            if (kept.isEmpty()) {
+                return SaveResult.of(SaveOutcome.FAILED);
+            }
+            Set<Integer> undone = new HashSet<>(edit.changed);
+            undone.removeAll(kept);
+            return new SaveResult(SaveOutcome.SAVED, Set.copyOf(undone));
+        }
+    }
+
+    private Set<Integer> rollBack(Edit<I> edit) {
+        Set<Integer> kept = new HashSet<>();
+        for (int slot : Set.copyOf(edit.written)) {
+            try {
+                targets.set(edit.target, edit.kind, slot, edit.base.get(slot));
+                edit.written.remove(slot);
+            } catch (RuntimeException | LinkageError failure) {
+                kept.add(slot);
+                log.error(
+                        "event=mirror_edit_rollback_failed viewer=" + edit.viewer.name() + " target="
+                                + edit.target.name() + " container=" + edit.kind.label() + " slot=" + slot,
+                        failure);
+            }
+        }
+        return kept;
+    }
+
+    private void afterResult(Edit<I> edit) {
+        scheduler.onEntity(edit.viewer, () -> conclude(edit), () -> lost(edit));
+    }
+
+    private void deliver(Edit<I> edit, Container container, SaveResult result) {
+        edit.result.complete(result);
+        release(container, edit.lease);
+    }
+
+    void quitting(PlayerRef viewer) {
+        for (Edit<I> edit : List.copyOf(edits)) {
+            if (!edit.viewer.uuid().equals(viewer.uuid())) {
+                continue;
+            }
+            State now = edit.state.get();
+            if (now == State.SAVING) {
+                finishNow(edit);
+            } else if (now == State.PENDING) {
+                notShown(edit);
+            }
+        }
+    }
+
+    private void finishNow(Edit<I> edit) {
+        Container container = new Container(edit.target.uuid(), edit.kind);
+        Supplier<SaveResult> work = edit.work;
+        boolean live = targets.online(edit.target);
+        if (work != null && (!live || scheduler.ownsEntity(edit.target)) && edit.started.compareAndSet(false, true)) {
+            deliver(edit, container, run(edit, work));
+        }
+        try {
+            edit.result.get(WAIT.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (TimeoutException | ExecutionException slow) {
+            return;
+        }
+        conclude(edit);
+    }
+
+    void stop() {
+        stopping = true;
+        for (Edit<I> edit : List.copyOf(edits)) {
+            Runnable flush = () -> flush(edit);
+            if (scheduler.ownsEntity(edit.viewer)) {
+                flush.run();
+            } else {
+                scheduler.onEntity(edit.viewer, flush, flush);
+            }
+        }
+    }
+
+    private void flush(Edit<I> edit) {
+        State now = edit.state.get();
+        if (now == State.SAVING) {
+            finishNow(edit);
+            return;
+        }
+        Optional<List<@Nullable I>> window = viewers.window(edit);
+        if (now == State.PENDING && window.isEmpty()) {
+            notShown(edit);
+            return;
+        }
+        viewers.close(edit);
+        closed(edit, window.orElse(edit.base), Cause.STOP);
+    }
+
+    private void conclude(Edit<I> edit) {
+        SaveResult result = outcomeOf(edit);
+        if (result == null || !edit.state.compareAndSet(State.SAVING, State.DONE)) {
+            return;
+        }
+        edits.remove(edit);
+        boolean saved = result.outcome() == SaveOutcome.SAVED;
+        List<Integer> undone = saved ? sorted(result.conflicts()) : edit.changed;
+        if (undone.isEmpty()) {
+            return;
+        }
+        Transfer<I> transfer = transfer(edit, undone);
+        List<I> missing = viewers.take(edit.viewer, transfer.take());
+        viewers.give(edit.viewer, transfer.give());
+        Map<String, String> target = Map.of("player", edit.target.name());
+        boolean partly = saved && !result.conflicts().containsAll(edit.changed);
+        notifier.send(edit.viewer, partly ? PlayerstateMessageKey.MIRROR_PARTLY_SAVED : undoneKey(result), target);
+        if (!missing.isEmpty()) {
+            notifier.send(edit.viewer, PlayerstateMessageKey.MIRROR_NOT_RECLAIMED, target);
+            log.warn(
+                    "event=mirror_edit_not_reclaimed viewer={} target={} container={} outcome={} not_taken_back=[{}]",
+                    edit.viewer.name(),
+                    edit.target.name(),
+                    edit.kind.label(),
+                    result.outcome().name(),
+                    describe(missing));
+        }
+    }
+
+    private void lost(Edit<I> edit) {
+        SaveResult result = outcomeOf(edit);
+        if (result == null || !edit.state.compareAndSet(State.SAVING, State.DONE)) {
+            return;
+        }
+        edits.remove(edit);
+        boolean saved = result.outcome() == SaveOutcome.SAVED;
+        List<Integer> undone = saved ? sorted(result.conflicts()) : edit.changed;
+        if (undone.isEmpty()) {
+            return;
+        }
+        Transfer<I> transfer = transfer(edit, undone);
+        log.warn(
+                "event=offline_edit_not_saved viewer={} target={} container={} outcome={} viewer_holds_extra=[{}] "
+                        + "viewer_is_owed=[{}]",
+                edit.viewer.name(),
+                edit.target.name(),
+                edit.kind.label(),
+                result.outcome().name(),
+                describe(transfer.take()),
+                describe(transfer.give()));
+    }
+
+    private static @Nullable SaveResult outcomeOf(Edit<?> edit) {
+        return edit.result.isDone() ? edit.result.join() : null;
+    }
+
+    private void settle(Edit<I> edit) {
+        edit.state.set(State.DONE);
+        edits.remove(edit);
+    }
+
+    private SaveResult applyLive(Edit<I> edit) {
+        if (!targets.online(edit.target)) {
+            return SaveResult.of(SaveOutcome.PLAYER_PRESENT);
+        }
+        List<Integer> conflicts = new ArrayList<>();
+        for (int slot : edit.changed) {
+            if (!sameSlot(targets.slot(edit.target, edit.kind, slot), edit.base.get(slot))) {
+                conflicts.add(slot);
+            }
+        }
+        if (!conflicts.isEmpty() && !partly(edit, Set.copyOf(conflicts))) {
+            return new SaveResult(SaveOutcome.CHANGED, Set.copyOf(conflicts));
+        }
+        for (int slot : edit.changed) {
+            if (!conflicts.contains(slot)) {
+                targets.set(edit.target, edit.kind, slot, edit.contents.get(slot));
+                edit.written.add(slot);
+            }
+        }
+        return new SaveResult(SaveOutcome.SAVED, Set.copyOf(conflicts));
+    }
+
+    record Transfer<I>(List<I> take, List<I> give) {}
+
+    private List<Integer> changed(List<@Nullable I> base, List<@Nullable I> contents) {
+        List<Integer> changed = new ArrayList<>();
+        for (int slot = 0; slot < base.size(); slot++) {
+            if (!sameSlot(base.get(slot), slot < contents.size() ? contents.get(slot) : null)) {
+                changed.add(slot);
+            }
+        }
+        return List.copyOf(changed);
+    }
+
+    private Map<Integer, @Nullable I> changes(Edit<I> edit) {
+        Map<Integer, @Nullable I> changes = new HashMap<>();
+        for (int slot : edit.changed) {
+            changes.put(slot, edit.contents.get(slot));
+        }
+        return changes;
+    }
+
+    private boolean partly(Edit<I> edit, Set<Integer> conflicts) {
+        List<I> needed = transfer(edit, sorted(conflicts)).take();
+        List<I> held = transfer(edit, edit.changed).take();
+        for (I item : needed) {
+            int have = 0;
+            for (I candidate : held) {
+                if (items.similar(candidate, item)) {
+                    have += items.amount(candidate);
+                }
+            }
+            if (have < items.amount(item)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private Transfer<I> transfer(Edit<I> edit, List<Integer> slots) {
+        List<I> kinds = new ArrayList<>();
+        List<Integer> net = new ArrayList<>();
+        for (int slot : slots) {
+            count(kinds, net, edit.base.get(slot), 1);
+            count(kinds, net, slot < edit.contents.size() ? edit.contents.get(slot) : null, -1);
+        }
+        List<I> take = new ArrayList<>();
+        List<I> give = new ArrayList<>();
+        for (int i = 0; i < kinds.size(); i++) {
+            int amount = net.get(i);
+            if (amount > 0) {
+                take.add(items.withAmount(kinds.get(i), amount));
+            } else if (amount < 0) {
+                give.add(items.withAmount(kinds.get(i), -amount));
+            }
+        }
+        return new Transfer<>(List.copyOf(take), List.copyOf(give));
+    }
+
+    private void count(List<I> kinds, List<Integer> net, @Nullable I item, int sign) {
+        if (item == null || items.nothing(item)) {
+            return;
+        }
+        for (int i = 0; i < kinds.size(); i++) {
+            if (items.similar(kinds.get(i), item)) {
+                net.set(i, net.get(i) + sign * items.amount(item));
+                return;
+            }
+        }
+        kinds.add(item);
+        net.add(sign * items.amount(item));
+    }
+
+    private boolean sameSlot(@Nullable I a, @Nullable I b) {
+        if (a == null || items.nothing(a)) {
+            return b == null || items.nothing(b);
+        }
+        return b != null && !items.nothing(b) && items.same(a, b);
+    }
+
+    private String describe(List<I> list) {
+        return list.stream().map(items::describe).collect(Collectors.joining(", "));
+    }
+
+    private static List<Integer> sorted(Set<Integer> slots) {
+        return slots.stream().sorted().toList();
+    }
+
+    boolean holding(UUID viewer) {
+        for (Edit<I> edit : edits) {
+            if (edit.viewer.uuid().equals(viewer) && edit.editable()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    boolean refusesOpen(PlayerRef viewer) {
+        if (!holding(viewer.uuid())) {
+            return false;
+        }
+        notifier.send(viewer, PlayerstateMessageKey.MIRROR_OPEN_REFUSED, Map.of());
+        return true;
+    }
+
+    boolean refusesDrop(PlayerRef viewer, I item) {
+        if (!holding(viewer.uuid())) {
+            return false;
+        }
+        if (viewers.fits(viewer, item)) {
+            return true;
+        }
+        log.warn(
+                "event=mirror_drop_let_through viewer={} item=[{}]; the inventory had no room to take it back",
+                viewer.name(),
+                items.describe(item));
+        return false;
+    }
+
+    int openCount() {
+        return edits.size();
+    }
+
+    private static PlayerstateMessageKey readProblem(SaveOutcome problem) {
+        return switch (problem) {
+            case PLAYER_PRESENT -> PlayerstateMessageKey.OFFLINE_JOINING;
+            case NO_DATA -> PlayerstateMessageKey.OFFLINE_NO_DATA;
+            case UNAVAILABLE -> PlayerstateMessageKey.OFFLINE_UNAVAILABLE;
+            case SAVED, CHANGED, FAILED -> PlayerstateMessageKey.OFFLINE_READ_FAILED;
+        };
+    }
+
+    private static PlayerstateMessageKey undoneKey(SaveResult result) {
+        return switch (result.outcome()) {
+            case PLAYER_PRESENT -> PlayerstateMessageKey.MIRROR_UNDONE_PRESENT;
+            case SAVED, CHANGED -> PlayerstateMessageKey.MIRROR_UNDONE_CHANGED;
+            case NO_DATA, FAILED, UNAVAILABLE -> PlayerstateMessageKey.MIRROR_UNDONE_FAILED;
+        };
+    }
+
+    private static <T> List<@Nullable T> copyOf(List<@Nullable T> list) {
+        return Collections.unmodifiableList(new ArrayList<>(list));
+    }
+}

@@ -1,0 +1,106 @@
+package com.uxplima.uxmessentials.playerstate.adapter.inbound.command;
+
+import java.util.List;
+import java.util.Optional;
+
+import org.bukkit.command.CommandSender;
+
+import io.papermc.paper.command.brigadier.CommandSourceStack;
+import io.papermc.paper.command.brigadier.Commands;
+
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.tree.LiteralCommandNode;
+import com.uxplima.uxmessentials.playerstate.adapter.PlayerStateServices;
+import com.uxplima.uxmessentials.playerstate.domain.ExperienceChange;
+import com.uxplima.uxmessentials.shared.adapter.inbound.command.CommandRegistration;
+import com.uxplima.uxmessentials.shared.adapter.inbound.command.CommandSuggestions;
+import com.uxplima.uxmessentials.shared.adapter.inbound.command.PlayerArgument;
+import com.uxplima.uxmessentials.shared.application.permission.PlayerstatePermissions;
+import com.uxplima.uxmessentials.shared.application.port.Messages;
+import com.uxplima.uxmessentials.shared.domain.PlayerRef;
+import com.uxplima.uxmlib.command.Gate;
+import com.uxplima.uxmlib.command.Sender;
+import org.jspecify.annotations.NullMarked;
+
+@NullMarked
+public final class ExperienceCommand extends PlayerstateCommandSupport implements CommandRegistration {
+
+    private static final String PERMISSION = PlayerstatePermissions.EXP_USE;
+
+    public ExperienceCommand(PlayerStateServices services, Messages messages) {
+        super(services, messages);
+    }
+
+    @Override
+    String othersNode() {
+        return PlayerstatePermissions.EXP_OTHERS;
+    }
+
+    @Override
+    public LiteralCommandNode<CommandSourceStack> build() {
+        return Commands.literal("exp")
+                .requires(Gate.permission(PERMISSION))
+                .executes(ctx -> run(ctx, ExperienceChange.get()))
+                .then(amountVerb("set", ExperienceChange.Op.SET))
+                .then(amountVerb("give", ExperienceChange.Op.GIVE))
+                .then(amountVerb("take", ExperienceChange.Op.TAKE))
+                .then(plainVerb("get", ExperienceChange.get()))
+                .then(plainVerb("reset", ExperienceChange.reset()))
+                .build();
+    }
+
+    @Override
+    public List<String> aliases() {
+        return List.of("xp");
+    }
+
+    @Override
+    public String description() {
+        return "Get or set a player's experience.";
+    }
+
+    private LiteralArgumentBuilder<CommandSourceStack> plainVerb(String literal, ExperienceChange change) {
+        return Commands.literal(literal)
+                .executes(ctx -> run(ctx, change))
+                .then(Commands.argument("player", PlayerArgument.player())
+                        .suggests(CommandSuggestions.singlePlayerTarget())
+                        .executes(ctx -> run(ctx, change)));
+    }
+
+    private LiteralArgumentBuilder<CommandSourceStack> amountVerb(String literal, ExperienceChange.Op op) {
+        return Commands.literal(literal)
+                .then(Commands.argument("amount", IntegerArgumentType.integer(0))
+                        .executes(ctx -> runAmount(ctx, op, ExperienceChange.Unit.POINTS))
+                        .then(unitNode(op, ExperienceChange.Unit.LEVELS, "levels"))
+                        .then(unitNode(op, ExperienceChange.Unit.POINTS, "points"))
+                        .then(Commands.argument("player", PlayerArgument.player())
+                                .suggests(CommandSuggestions.singlePlayerTarget())
+                                .executes(ctx -> runAmount(ctx, op, ExperienceChange.Unit.POINTS))));
+    }
+
+    private LiteralArgumentBuilder<CommandSourceStack> unitNode(
+            ExperienceChange.Op op, ExperienceChange.Unit unit, String literal) {
+        return Commands.literal(literal)
+                .executes(ctx -> runAmount(ctx, op, unit))
+                .then(Commands.argument("player", PlayerArgument.player())
+                        .suggests(CommandSuggestions.singlePlayerTarget())
+                        .executes(ctx -> runAmount(ctx, op, unit)));
+    }
+
+    private int runAmount(CommandContext<CommandSourceStack> ctx, ExperienceChange.Op op, ExperienceChange.Unit unit) {
+        return run(ctx, new ExperienceChange(op, unit, ctx.getArgument("amount", Integer.class)));
+    }
+
+    private int run(CommandContext<CommandSourceStack> ctx, ExperienceChange change) {
+        CommandSender sender = Sender.audience(ctx.getSource());
+        Optional<PlayerRef> target = resolveTarget(ctx, sender);
+        if (target.isEmpty()) {
+            return 0;
+        }
+        services.experience().applyFor(actor(ctx), target.get(), change);
+        return Command.SINGLE_SUCCESS;
+    }
+}

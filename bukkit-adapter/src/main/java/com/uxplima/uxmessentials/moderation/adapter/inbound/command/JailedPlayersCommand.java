@@ -1,0 +1,78 @@
+package com.uxplima.uxmessentials.moderation.adapter.inbound.command;
+
+import java.util.Objects;
+import java.util.Optional;
+
+import org.bukkit.entity.Player;
+
+import io.papermc.paper.command.brigadier.CommandSourceStack;
+import io.papermc.paper.command.brigadier.Commands;
+
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.tree.LiteralCommandNode;
+import com.uxplima.uxmessentials.moderation.adapter.ModerationServices;
+import com.uxplima.uxmessentials.moderation.adapter.inbound.gui.JailGuiViews;
+import com.uxplima.uxmessentials.shared.adapter.inbound.command.CommandRegistration;
+import com.uxplima.uxmessentials.shared.adapter.outbound.BukkitRefs;
+import com.uxplima.uxmessentials.shared.application.permission.EnforcementPermissions;
+import com.uxplima.uxmessentials.shared.application.port.MessageSink;
+import com.uxplima.uxmessentials.shared.application.port.Messages;
+import com.uxplima.uxmessentials.shared.application.port.Scheduler;
+import com.uxplima.uxmessentials.shared.domain.PlayerRef;
+import com.uxplima.uxmlib.command.Gate;
+import com.uxplima.uxmlib.command.Sender;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
+
+@NullMarked
+public final class JailedPlayersCommand extends ModerationCommandSupport implements CommandRegistration {
+
+    private static final String PERMISSION = EnforcementPermissions.MODERATION_JAIL;
+
+    private final Scheduler scheduler;
+    private final @Nullable JailGuiViews jailGui;
+
+    public JailedPlayersCommand(
+            ModerationServices services,
+            Messages messages,
+            MessageSink sink,
+            Scheduler scheduler,
+            @Nullable JailGuiViews jailGui) {
+        super(services, messages, sink);
+        this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
+        this.jailGui = jailGui;
+    }
+
+    @Override
+    public LiteralCommandNode<CommandSourceStack> build() {
+        return Commands.literal("jailedplayers")
+                .requires(Gate.permission(PERMISSION))
+                .executes(this::run)
+                .build();
+    }
+
+    @Override
+    public String description() {
+        return "List the players currently jailed.";
+    }
+
+    @Override
+    public Optional<Command<CommandSourceStack>> guiRoot() {
+        if (jailGui == null) {
+            return Optional.empty();
+        }
+        return Optional.of(ctx -> {
+            if (Sender.audience(ctx.getSource()) instanceof Player sender) {
+                jailGui.openJailedPlayers(sender, BukkitRefs.toRef(sender));
+            }
+            return Command.SINGLE_SUCCESS;
+        });
+    }
+
+    private int run(CommandContext<CommandSourceStack> ctx) {
+        PlayerRef actor = actor(ctx);
+        scheduler.async(() -> services.listJailed().list(actor));
+        return Command.SINGLE_SUCCESS;
+    }
+}

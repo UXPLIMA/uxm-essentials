@@ -1,0 +1,98 @@
+package com.uxplima.uxmessentials.homes.application;
+
+import java.time.Clock;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+
+import com.uxplima.uxmessentials.homes.application.port.HomeRepository;
+import com.uxplima.uxmessentials.homes.application.port.SethomeGuard;
+import com.uxplima.uxmessentials.homes.domain.HomeError;
+import com.uxplima.uxmessentials.homes.domain.HomeSet;
+import com.uxplima.uxmessentials.homes.domain.HomeSlot;
+import com.uxplima.uxmessentials.homes.domain.HomesMessageKey;
+import com.uxplima.uxmessentials.homes.domain.event.HomeRelocating;
+import com.uxplima.uxmessentials.shared.application.message.Notifier;
+import com.uxplima.uxmessentials.shared.application.port.DomainEventPublisher;
+import com.uxplima.uxmessentials.shared.application.port.DomainGate;
+import com.uxplima.uxmessentials.shared.domain.PlayerRef;
+import com.uxplima.uxmessentials.shared.domain.Position;
+import com.uxplima.uxmessentials.shared.domain.Result;
+import com.uxplima.uxmessentials.shared.domain.Unit;
+
+public final class RelocateHome {
+
+    private final HomeRepository repository;
+    private final HomeWorldLimit worldLimit;
+    private final List<SethomeGuard> guards;
+    private final Notifier notifier;
+    private final DomainEventPublisher events;
+    private final DomainGate gate;
+    private final HomeCharge charge;
+    private final Clock clock;
+    private final Optional<String> recordedServer;
+
+    public RelocateHome(
+            HomeRepository repository,
+            HomeQuota quota,
+            List<SethomeGuard> guards,
+            Notifier notifier,
+            DomainEventPublisher events,
+            DomainGate gate,
+            HomeCharge charge,
+            Clock clock,
+            Optional<String> recordedServer) {
+        this.repository = Objects.requireNonNull(repository, "repository");
+        this.worldLimit = new HomeWorldLimit(quota, notifier);
+        this.guards = List.copyOf(Objects.requireNonNull(guards, "guards"));
+        this.notifier = Objects.requireNonNull(notifier, "notifier");
+        this.events = Objects.requireNonNull(events, "events");
+        this.gate = Objects.requireNonNull(gate, "gate");
+        this.charge = Objects.requireNonNull(charge, "charge");
+        this.clock = Objects.requireNonNull(clock, "clock");
+        this.recordedServer = Objects.requireNonNull(recordedServer, "recordedServer");
+    }
+
+    public Result<Unit, HomeError> relocate(PlayerRef owner, HomeSlot slot, Position at) {
+        Objects.requireNonNull(owner, "owner");
+        Objects.requireNonNull(slot, "slot");
+        Objects.requireNonNull(at, "at");
+        for (SethomeGuard guard : guards) {
+            Result<Unit, HomeError> verdict = guard.check(owner, slot, at);
+            if (verdict.isErr()) {
+                HomeError error = verdict.errorOrThrow();
+                notifier.send(owner, error.messageKey(), slotPlaceholder(slot));
+                return Result.err(error);
+            }
+        }
+        HomeSet set = repository.load(owner);
+        Result<HomeSet.Change, HomeError> outcome = set.relocate(slot, at, recordedServer, clock.instant());
+        if (outcome.isErr()) {
+            HomeError error = outcome.errorOrThrow();
+            notifier.send(owner, error.messageKey(), slotPlaceholder(slot));
+            return Result.err(error);
+        }
+        if (!worldLimit.admits(set, slot, at.world())) {
+            return Result.err(HomeError.LIMIT_REACHED);
+        }
+        if (!gate.allows(new HomeRelocating(owner, slot, at))) {
+            notifier.send(owner, HomeError.VETOED.messageKey(), slotPlaceholder(slot));
+            return Result.err(HomeError.VETOED);
+        }
+        Result<Unit, HomeError> charged = charge.charge(owner, HomeChargeKind.RELOCATE);
+        if (charged.isErr()) {
+            notifier.send(owner, HomeError.CANNOT_AFFORD.messageKey());
+            return Result.err(HomeError.CANNOT_AFFORD);
+        }
+        HomeSet.Change change = outcome.orElseThrow();
+        repository.save(change.home());
+        change.event().ifPresent(events::publish);
+        notifier.send(owner, HomesMessageKey.HOME_RELOCATED, slotPlaceholder(slot));
+        return Result.ok();
+    }
+
+    private static Map<String, String> slotPlaceholder(HomeSlot slot) {
+        return Map.of("slot", Integer.toString(slot.displayNumber()));
+    }
+}

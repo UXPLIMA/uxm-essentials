@@ -1,0 +1,147 @@
+package com.uxplima.uxmessentials.scoreboard.adapter.inbound.command;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+
+import io.papermc.paper.command.brigadier.CommandSourceStack;
+import io.papermc.paper.command.brigadier.Commands;
+
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.tree.LiteralCommandNode;
+import com.uxplima.uxmessentials.scoreboard.adapter.inbound.gui.ScoreboardSettingsView;
+import com.uxplima.uxmessentials.scoreboard.adapter.outbound.ScoreboardRenderer;
+import com.uxplima.uxmessentials.scoreboard.application.ToggleScoreboard;
+import com.uxplima.uxmessentials.scoreboard.application.port.ScoreboardVisibilityStore;
+import com.uxplima.uxmessentials.scoreboard.domain.ScoreboardMessageKey;
+import com.uxplima.uxmessentials.shared.adapter.inbound.command.CommandFeedback;
+import com.uxplima.uxmessentials.shared.adapter.outbound.BukkitRefs;
+import com.uxplima.uxmessentials.shared.application.permission.ContentPermissions;
+import com.uxplima.uxmessentials.shared.application.port.Messages;
+import com.uxplima.uxmessentials.shared.application.port.Scheduler;
+import com.uxplima.uxmessentials.shared.domain.PlayerRef;
+import com.uxplima.uxmlib.command.Gate;
+import com.uxplima.uxmlib.command.Sender;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
+
+@NullMarked
+public final class ScoreboardCommand
+        implements com.uxplima.uxmessentials.shared.adapter.inbound.command.CommandRegistration {
+
+    private static final String PERMISSION = ContentPermissions.SCOREBOARD_USE;
+    private static final String GUI_PERMISSION = ContentPermissions.SCOREBOARD_GUI;
+
+    private final ToggleScoreboard toggle;
+    private final ScoreboardRenderer renderer;
+    private final Scheduler scheduler;
+    private final CommandFeedback feedback;
+    private final ScoreboardSettingsView view;
+    private final ScoreboardVisibilityStore visibility;
+
+    public ScoreboardCommand(
+            ToggleScoreboard toggle,
+            ScoreboardRenderer renderer,
+            Scheduler scheduler,
+            Messages messages,
+            ScoreboardSettingsView view,
+            ScoreboardVisibilityStore visibility) {
+        this.toggle = Objects.requireNonNull(toggle, "toggle");
+        this.renderer = Objects.requireNonNull(renderer, "renderer");
+        this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
+        this.feedback = new CommandFeedback(Objects.requireNonNull(messages, "messages"));
+        this.view = Objects.requireNonNull(view, "view");
+        this.visibility = Objects.requireNonNull(visibility, "visibility");
+    }
+
+    @Override
+    public LiteralCommandNode<CommandSourceStack> build() {
+        return Commands.literal("scoreboard")
+                .requires(Gate.permission(PERMISSION))
+                .then(Commands.literal("gui")
+                        .requires(Gate.permission(GUI_PERMISSION))
+                        .executes(this::openGui))
+                .then(Commands.literal("toggle").executes(this::run))
+                .then(Commands.literal("on").executes(ctx -> set(ctx, false)))
+                .then(Commands.literal("off").executes(ctx -> set(ctx, true)))
+                .then(Commands.literal("refresh").executes(this::refresh))
+                .executes(this::run)
+                .build();
+    }
+
+    private int openGui(CommandContext<CommandSourceStack> ctx) {
+        Player sender = player(ctx);
+        if (sender == null) {
+            return 0;
+        }
+        view.open(sender, BukkitRefs.toRef(sender));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    @Override
+    public String description() {
+        return "Toggle whether you see the scoreboard display.";
+    }
+
+    @Override
+    public List<String> aliases() {
+        return List.of("sb");
+    }
+
+    private int run(CommandContext<CommandSourceStack> ctx) {
+        Player sender = player(ctx);
+        if (sender == null) {
+            return 0;
+        }
+        PlayerRef who = BukkitRefs.toRef(sender);
+        boolean hidden = toggle.toggle(who);
+        scheduler.onEntity(who, () -> apply(sender, hidden));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private int set(CommandContext<CommandSourceStack> ctx, boolean hidden) {
+        Player sender = player(ctx);
+        if (sender == null) {
+            return 0;
+        }
+        PlayerRef who = BukkitRefs.toRef(sender);
+        boolean current = visibility.hidden(who);
+        if (current != hidden) {
+            hidden = toggle.toggle(who);
+        }
+        boolean target = hidden;
+        scheduler.onEntity(who, () -> apply(sender, target));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private int refresh(CommandContext<CommandSourceStack> ctx) {
+        Player sender = player(ctx);
+        if (sender == null) {
+            return 0;
+        }
+        PlayerRef who = BukkitRefs.toRef(sender);
+        scheduler.onEntity(who, () -> renderer.renderFor(sender));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private void apply(Player player, boolean hidden) {
+        if (hidden) {
+            renderer.clear(player);
+        } else {
+            renderer.renderFor(player);
+        }
+    }
+
+    private @Nullable Player player(CommandContext<CommandSourceStack> ctx) {
+        CommandSender sender = Sender.audience(ctx.getSource());
+        if (sender instanceof Player player) {
+            return player;
+        }
+        feedback.send(sender, ScoreboardMessageKey.SCOREBOARD_PLAYERS_ONLY, Map.of());
+        return null;
+    }
+}

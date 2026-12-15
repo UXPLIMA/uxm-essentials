@@ -1,0 +1,107 @@
+package com.uxplima.uxmessentials.shared.adapter.outbound.papi;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import com.uxplima.uxmessentials.shared.application.placeholder.PlaceholderScope;
+import com.uxplima.uxmessentials.shared.application.placeholder.PlaceholderSpec;
+import com.uxplima.uxmessentials.shared.application.port.Logger;
+import com.uxplima.uxmlib.hook.placeholder.SharedPlaceholders;
+import org.junit.jupiter.api.Test;
+
+class PlaceholderRouteTest {
+
+    private final RecordingLogger log = new RecordingLogger();
+
+    @Test
+    void thePlaceholdersAnOperatorTypesStartWithUxmEssentials() {
+        assertThat(PlaceholderSpec.PREFIX).isEqualTo("uxm_essentials_");
+    }
+
+    @Test
+    void theCurrentFormReachesUsThroughTheSharedUxmExpansionUnderOurPrefix() {
+        String[] plain = asPlaceholderApiSplitsIt("uxm_essentials_homes_count");
+        String[] relational = asPlaceholderApiSplitsIt("uxm_essentials_can_see");
+
+        assertThat(plain[0]).isEqualTo(relational[0]).isEqualTo(SharedPlaceholders.IDENTIFIER);
+        assertThat(asPlaceholderApiSplitsIt(plain[1])).containsExactly(PlaceholderRoute.sharedPrefix(), "homes_count");
+        assertThat(asPlaceholderApiSplitsIt(relational[1])).containsExactly(PlaceholderRoute.sharedPrefix(), "can_see");
+    }
+
+    @Test
+    void theOlderFormStillAnswersAndNamesEachKeyOnceWithWhatToWriteInstead() {
+        PlaceholderRoute route = PlaceholderRoute.legacy(log);
+
+        Optional<String> first = route.key("homes_count");
+        Optional<String> second = route.key("balance");
+        route.key("homes_count");
+        route.key("HOMES_COUNT");
+
+        assertThat(route.identifier()).isEqualTo("uxmessentials");
+        assertThat(first).contains("homes_count");
+        assertThat(second).contains("balance");
+        assertThat(log.warnings).hasSize(2);
+        assertThat(log.warnings.get(0)).contains("%uxmessentials_homes_count%", "%uxm_essentials_homes_count%");
+        assertThat(log.warnings.get(1)).contains("%uxmessentials_balance%", "%uxm_essentials_balance%");
+    }
+
+    @Test
+    void pastTheCapOneLineSaysThereAreMore() {
+        PlaceholderRoute route = PlaceholderRoute.legacy(log);
+
+        for (int i = 0; i < PlaceholderRoute.WARNED_KEYS + 50; i++) {
+            route.key("p_player" + i + "_balance");
+        }
+
+        assertThat(log.warnings).hasSize(PlaceholderRoute.WARNED_KEYS + 1);
+        assertThat(log.warnings.getLast()).contains("papi_placeholder_deprecated_more");
+    }
+
+    @Test
+    void anEmptyOlderPlaceholderAsksForNothingAndWarnsNothing() {
+        assertThat(PlaceholderRoute.legacy(log).key("")).isEmpty();
+        assertThat(log.warnings).isEmpty();
+    }
+
+    @Test
+    void theCatalogueListsEachKeyAsItIsTyped() {
+        PlaceholderSpec mine = PlaceholderSpec.shared(
+                "server_tps", "The server's ticks per second.", "19.98", PlaceholderScope.GLOBAL);
+        PlaceholderSpec between = PlaceholderSpec.shared(
+                "can_see", "Whether the viewer can see the player.", "yes", PlaceholderScope.RELATIONAL);
+
+        assertThat(mine.placeholder()).isEqualTo("%uxm_essentials_server_tps%");
+        assertThat(between.placeholder()).isEqualTo("%rel_uxm_essentials_can_see%");
+    }
+
+    private static String[] asPlaceholderApiSplitsIt(String body) {
+        int split = body.indexOf('_');
+        return new String[] {body.substring(0, split), body.substring(split + 1)};
+    }
+
+    private static final class RecordingLogger implements Logger {
+
+        private final List<String> warnings = new ArrayList<>();
+
+        @Override
+        public void info(String message, Object... args) {}
+
+        @Override
+        public void warn(String message, Object... args) {
+            String line = message;
+            for (Object arg : args) {
+                line = line.replaceFirst("\\{}", java.util.regex.Matcher.quoteReplacement(String.valueOf(arg)));
+            }
+            warnings.add(line);
+        }
+
+        @Override
+        public void error(String message, Throwable cause) {}
+
+        @Override
+        public void debug(String message, Object... args) {}
+    }
+}

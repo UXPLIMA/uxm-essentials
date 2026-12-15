@@ -1,0 +1,25 @@
+name: ci
+
+on:
+  # edited: a corrected title is checked again.
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  ci:
+    uses: UXPLIMA/.github/.github/workflows/uxm-ci.yml@c7278f59c835ed2da00221ad24b4886b7fee176d # main
+    permissions:
+      contents: read
+    with:
+      plugin: true
+      runner: '["ubuntu-latest"]'
+      scopes: "api core command config menu storage message proxy integration build ci docs release"
+      tools-ref: c7278f59c835ed2da00221ad24b4886b7fee176d
