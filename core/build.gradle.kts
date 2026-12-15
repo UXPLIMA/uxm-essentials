@@ -24,22 +24,18 @@ tasks.test {
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
-tasks.register<Test>("generateReference") {
+tasks.register<JavaExec>("generateReference") {
     description = "Writes the command, permission and placeholder pages of the manual to build/reference."
     group = "documentation"
-    testClassesDirs = sourceSets["test"].output.classesDirs
     classpath = sourceSets["test"].runtimeClasspath
-    useJUnitPlatform()
-    filter { includeTestsMatching("com.uxplima.uxmessentials.docs.ReferencePagesTest") }
+    mainClass.set("com.uxplima.uxmessentials.docs.ReferenceWriter")
     jvmArgumentProviders.add(RepositoryRootArgument(rootDir))
-    systemProperty(
-        "uxm.referenceDir",
+    args(
         layout.buildDirectory
             .dir("reference")
             .get()
             .asFile.absolutePath,
     )
-    outputs.upToDateWhen { false }
 }
 
 tasks.register<JavaExec>("guardBench") {
