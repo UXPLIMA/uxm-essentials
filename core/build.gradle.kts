@@ -19,23 +19,23 @@ tasks.test {
         .withPropertyName("allMainSources")
         .withPathSensitivity(PathSensitivity.RELATIVE)
     inputs
-        .files(
-            fileTree(rootDir) { include("docs/user/*.md") },
-            rootDir.resolve("bukkit-adapter/src/main/resources/messages/messages_en.conf"),
-        ).withPropertyName("referenceInputs")
+        .file(rootDir.resolve("bukkit-adapter/src/main/resources/messages/messages_en.conf"))
+        .withPropertyName("referenceInputs")
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
-tasks.register<Test>("generateReference") {
-    description = "Writes the command, permission and placeholder reference under docs/user from the catalogues."
+tasks.register<JavaExec>("generateReference") {
+    description = "Writes the command, permission and placeholder pages of the manual to build/reference."
     group = "documentation"
-    testClassesDirs = sourceSets["test"].output.classesDirs
     classpath = sourceSets["test"].runtimeClasspath
-    useJUnitPlatform()
-    filter { includeTestsMatching("com.uxplima.uxmessentials.docs.ReferencePagesTest") }
+    mainClass.set("com.uxplima.uxmessentials.docs.ReferenceWriter")
     jvmArgumentProviders.add(RepositoryRootArgument(rootDir))
-    systemProperty("uxm.writeReference", "true")
-    outputs.upToDateWhen { false }
+    args(
+        layout.buildDirectory
+            .dir("reference")
+            .get()
+            .asFile.absolutePath,
+    )
 }
 
 tasks.register<JavaExec>("guardBench") {

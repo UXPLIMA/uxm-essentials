@@ -2,12 +2,6 @@ package com.uxplima.uxmessentials.docs;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 
 import com.uxplima.uxmessentials.shared.application.permission.PermissionCatalog;
@@ -20,30 +14,10 @@ class ReferencePagesTest {
     private static final int PAGE_LIMIT = 400;
 
     @Test
-    void theCommittedPagesAreTheOnesTheCataloguesRender() {
-        Path folder = RepositoryFiles.root().resolve("docs/user");
-        boolean write = Boolean.getBoolean("uxm.writeReference");
-        List<String> stale = new ArrayList<>();
-        for (ReferencePages.Page page : pages()) {
-            Path file = folder.resolve(page.path());
-            if (write) {
-                writeString(file, page.content());
-            } else if (!page.content().equals(readOrEmpty(file))) {
-                stale.add("docs/user/" + page.path());
-            }
-        }
-
-        assertThat(stale)
-                .as("these pages no longer match the catalogues; run ./gradlew :core:generateReference and commit"
-                        + " the result")
-                .isEmpty();
-    }
-
-    @Test
     void everyPageStaysWithinTheDocumentationLimit() {
         for (ReferencePages.Page page : pages()) {
             assertThat(page.lines())
-                    .as("docs/user/%s is too long for one page; split its areas across another", page.path())
+                    .as("%s is too long for one page; split its areas across another", page.path())
                     .isLessThanOrEqualTo(PAGE_LIMIT);
         }
     }
@@ -72,21 +46,5 @@ class ReferencePagesTest {
 
     private static List<ReferencePages.Page> pages() {
         return ReferencePages.render(RepositoryFiles.commandDescriptions());
-    }
-
-    private static String readOrEmpty(Path file) {
-        try {
-            return Files.exists(file) ? Files.readString(file, StandardCharsets.UTF_8) : "";
-        } catch (IOException failure) {
-            throw new UncheckedIOException(failure);
-        }
-    }
-
-    private static void writeString(Path file, String content) {
-        try {
-            Files.writeString(file, content, StandardCharsets.UTF_8);
-        } catch (IOException failure) {
-            throw new UncheckedIOException(failure);
-        }
     }
 }
