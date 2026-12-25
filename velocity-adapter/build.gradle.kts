@@ -11,6 +11,7 @@ dependencies {
     implementation(project(":core"))
     api(project(":api"))
     implementation(uxm.uxmlib.bedrock)
+    implementation(libs.bstats.velocity)
     compileOnly(libs.velocity.api)
     compileOnly(libs.geyser.base.api) { isTransitive = false }
     compileOnly(libs.cumulus) { isTransitive = false }
@@ -78,6 +79,7 @@ tasks.processResources {
 tasks.shadowJar {
     archiveBaseName = "uxmEssentials-velocity"
     archiveClassifier = ""
+    relocate("org.bstats", "com.uxplima.uxmessentials.velocity.libs.bstats")
     mergeServiceFiles()
     dependencies {
         exclude(dependency("org.slf4j:.*:.*"))
