@@ -22,6 +22,7 @@ import com.velocitypowered.api.plugin.annotation.DataDirectory;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.ServerConnection;
 import com.velocitypowered.api.proxy.messages.MinecraftChannelIdentifier;
+import org.bstats.velocity.Metrics;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -37,19 +38,24 @@ import org.spongepowered.configurate.ConfigurateException;
 @NullMarked
 public final class UxmEssentialsVelocity {
 
+    private static final int METRICS_ID = 36279;
+
     private final ProxyServer proxy;
     private final Logger logger;
     private final Path dataDirectory;
+    private final Metrics.Factory metrics;
     private final ProxyFreezes freezes = new ProxyFreezes(System::currentTimeMillis);
     private final BusBroker broker;
     private final MinecraftChannelIdentifier channel;
     private volatile @Nullable ProxyBedrockForms bedrockForms;
 
     @Inject
-    public UxmEssentialsVelocity(ProxyServer proxy, Logger logger, @DataDirectory Path dataDirectory) {
+    public UxmEssentialsVelocity(
+            ProxyServer proxy, Logger logger, @DataDirectory Path dataDirectory, Metrics.Factory metrics) {
         this.proxy = Objects.requireNonNull(proxy, "proxy");
         this.logger = Objects.requireNonNull(logger, "logger");
         this.dataDirectory = Objects.requireNonNull(dataDirectory, "dataDirectory");
+        this.metrics = Objects.requireNonNull(metrics, "metrics");
         this.broker = new BusBroker(proxy::getAllServers, freezes, logger);
         this.channel = MinecraftChannelIdentifier.create(BusChannel.NAMESPACE, BusChannel.NAME);
     }
@@ -65,6 +71,7 @@ public final class UxmEssentialsVelocity {
                                 freezes, proxy::getServer, ProxyCatalog.load(dataDirectory, logger::warn)));
         ProxyCommandControl.enable(this, proxy, logger, dataDirectory);
         announceConnections();
+        metrics.make(this, METRICS_ID);
     }
 
     private void announceConnections() {
