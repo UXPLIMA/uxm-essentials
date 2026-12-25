@@ -2,6 +2,7 @@ package com.uxplima.uxmessentials.bootstrap.health;
 
 import com.uxplima.uxmessentials.shared.application.health.HealthCheck;
 import com.uxplima.uxmessentials.shared.application.health.HealthResult;
+import com.uxplima.uxmessentials.shared.domain.message.DoctorMessageKey;
 import org.jspecify.annotations.NullMarked;
 
 @NullMarked
@@ -21,7 +22,7 @@ public final class UpdateHealthCheck implements HealthCheck {
     @Override
     public HealthResult check() {
         return updateCheckEnabled
-                ? HealthResult.ok("update checker enabled. Newer releases are announced to the console")
-                : HealthResult.ok("update checker disabled in config");
+                ? HealthResult.ok(DoctorMessageKey.UPDATE_ON)
+                : HealthResult.ok(DoctorMessageKey.UPDATE_OFF);
     }
 }

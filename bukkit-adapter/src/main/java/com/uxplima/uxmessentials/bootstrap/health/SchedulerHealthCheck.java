@@ -2,6 +2,7 @@ package com.uxplima.uxmessentials.bootstrap.health;
 
 import com.uxplima.uxmessentials.shared.application.health.HealthCheck;
 import com.uxplima.uxmessentials.shared.application.health.HealthResult;
+import com.uxplima.uxmessentials.shared.domain.message.DoctorMessageKey;
 import org.jspecify.annotations.NullMarked;
 
 @NullMarked
@@ -16,7 +17,7 @@ public final class SchedulerHealthCheck implements HealthCheck {
 
     @Override
     public HealthResult check() {
-        return HealthResult.ok(isFolia() ? "Folia (regionised threading) detected" : "regular Paper threading");
+        return HealthResult.ok(isFolia() ? DoctorMessageKey.SCHEDULER_FOLIA : DoctorMessageKey.SCHEDULER_PAPER);
     }
 
     private static boolean isFolia() {

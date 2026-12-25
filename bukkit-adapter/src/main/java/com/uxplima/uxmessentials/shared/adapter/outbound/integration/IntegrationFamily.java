@@ -2,32 +2,33 @@ package com.uxplima.uxmessentials.shared.adapter.outbound.integration;
 
 import java.util.Objects;
 
+import com.uxplima.uxmessentials.shared.domain.message.DoctorMessageKey;
 import org.jspecify.annotations.NullMarked;
 
 @NullMarked
 public enum IntegrationFamily {
-    PERMISSIONS("permissions"),
-    ECONOMY("economy"),
-    PLACEHOLDERS("placeholders"),
-    ITEMS("custom items"),
-    CLAIMS("land claims"),
-    REGIONS("regions"),
-    MAPS("web maps"),
-    VOTE("voting"),
-    BEDROCK("bedrock"),
-    LOGIN("login"),
-    VANISH("vanish"),
-    COMBAT("combat"),
-    PROTOCOL("client protocol"),
-    CONDITIONS("menu conditions");
+    PERMISSIONS(DoctorMessageKey.PLUGINS_PERMISSIONS),
+    ECONOMY(DoctorMessageKey.PLUGINS_ECONOMY),
+    PLACEHOLDERS(DoctorMessageKey.PLUGINS_PLACEHOLDERS),
+    ITEMS(DoctorMessageKey.PLUGINS_ITEMS),
+    CLAIMS(DoctorMessageKey.PLUGINS_CLAIMS),
+    REGIONS(DoctorMessageKey.PLUGINS_REGIONS),
+    MAPS(DoctorMessageKey.PLUGINS_MAPS),
+    VOTE(DoctorMessageKey.PLUGINS_VOTE),
+    BEDROCK(DoctorMessageKey.PLUGINS_BEDROCK),
+    LOGIN(DoctorMessageKey.PLUGINS_LOGIN),
+    VANISH(DoctorMessageKey.PLUGINS_VANISH),
+    COMBAT(DoctorMessageKey.PLUGINS_COMBAT),
+    PROTOCOL(DoctorMessageKey.PLUGINS_PROTOCOL),
+    CONDITIONS(DoctorMessageKey.PLUGINS_CONDITIONS);
 
-    private final String label;
+    private final DoctorMessageKey line;
 
-    IntegrationFamily(String label) {
-        this.label = Objects.requireNonNull(label, "label");
+    IntegrationFamily(DoctorMessageKey line) {
+        this.line = Objects.requireNonNull(line, "line");
     }
 
-    public String label() {
-        return label;
+    public DoctorMessageKey line() {
+        return line;
     }
 }

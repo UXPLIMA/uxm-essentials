@@ -1,5 +1,6 @@
 package com.uxplima.uxmessentials.bootstrap.health;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -8,15 +9,18 @@ import org.bukkit.plugin.PluginManager;
 
 import com.uxplima.uxmessentials.shared.application.health.HealthCheck;
 import com.uxplima.uxmessentials.shared.application.health.HealthResult;
+import com.uxplima.uxmessentials.shared.application.health.HealthStatus;
+import com.uxplima.uxmessentials.shared.domain.message.DoctorMessageKey;
+import com.uxplima.uxmessentials.shared.domain.message.MessageLine;
 import org.jspecify.annotations.NullMarked;
 
 @NullMarked
 public final class CommandConflictHealthCheck implements HealthCheck {
 
     private static final List<Conflict> CONFLICTS = List.of(
-            new Conflict("Essentials", "homes, warps, economy and most player commands"),
-            new Conflict("CMI", "homes, warps, economy, moderation and most player commands"),
-            new Conflict("Multiverse-Core", "world management commands"));
+            new Conflict("Essentials", DoctorMessageKey.CONFLICTS_ESSENTIALS),
+            new Conflict("CMI", DoctorMessageKey.CONFLICTS_CMI),
+            new Conflict("Multiverse-Core", DoctorMessageKey.CONFLICTS_MULTIVERSE));
 
     private final PluginManager plugins;
 
@@ -31,15 +35,17 @@ public final class CommandConflictHealthCheck implements HealthCheck {
 
     @Override
     public HealthResult check() {
-        List<String> found = CONFLICTS.stream()
-                .filter(conflict -> installed(conflict.plugin()))
-                .map(conflict -> conflict.plugin() + " (" + conflict.surface() + ")")
-                .toList();
-        if (found.isEmpty()) {
-            return HealthResult.ok("no plugin with overlapping commands installed");
+        List<MessageLine> lines = new ArrayList<>();
+        for (Conflict conflict : CONFLICTS) {
+            if (installed(conflict.plugin())) {
+                lines.add(MessageLine.of(conflict.overlap(), "plugin", conflict.plugin()));
+            }
         }
-        return HealthResult.warn("commands may be shadowed by " + String.join(", ", found)
-                + "; whichever plugin registers a name first wins, so disable the overlapping module on one side");
+        if (lines.isEmpty()) {
+            return HealthResult.ok(DoctorMessageKey.CONFLICTS_NONE);
+        }
+        lines.add(MessageLine.of(DoctorMessageKey.CONFLICTS_FIX));
+        return new HealthResult(HealthStatus.WARN, lines);
     }
 
     private boolean installed(String pluginName) {
@@ -47,11 +53,11 @@ public final class CommandConflictHealthCheck implements HealthCheck {
         return plugin != null && plugin.isEnabled();
     }
 
-    private record Conflict(String plugin, String surface) {
+    private record Conflict(String plugin, DoctorMessageKey overlap) {
 
         Conflict {
             Objects.requireNonNull(plugin, "plugin");
-            Objects.requireNonNull(surface, "surface");
+            Objects.requireNonNull(overlap, "overlap");
         }
     }
 }

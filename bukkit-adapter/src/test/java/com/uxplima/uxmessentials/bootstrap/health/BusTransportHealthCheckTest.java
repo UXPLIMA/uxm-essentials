@@ -9,6 +9,8 @@ import java.util.OptionalLong;
 import com.uxplima.uxmessentials.shared.adapter.outbound.bus.BusHealth;
 import com.uxplima.uxmessentials.shared.application.health.HealthResult;
 import com.uxplima.uxmessentials.shared.application.health.HealthStatus;
+import com.uxplima.uxmessentials.shared.domain.message.DoctorMessageKey;
+import com.uxplima.uxmessentials.shared.domain.message.MessageLine;
 import org.junit.jupiter.api.Test;
 
 class BusTransportHealthCheckTest {
@@ -47,7 +49,7 @@ class BusTransportHealthCheckTest {
         HealthResult result = new BusTransportHealthCheck(health, () -> NOW).check();
 
         assertThat(result.status()).isEqualTo(HealthStatus.OK);
-        assertThat(result.message()).contains("disabled");
+        assertThat(result.lines()).extracting(MessageLine::key).containsExactly(DoctorMessageKey.BUS_OFF);
     }
 
     @Test
@@ -55,9 +57,9 @@ class BusTransportHealthCheckTest {
         HealthResult result = check("velocity", Optional.of(NEVER_ANSWERED), Optional.empty());
 
         assertThat(result.status()).isEqualTo(HealthStatus.WARN);
-        assertThat(result.message())
-                .contains("uxmEssentials-velocity", "update it to the same release")
-                .doesNotContain("connected");
+        assertThat(result.lines())
+                .extracting(MessageLine::key)
+                .containsExactly(DoctorMessageKey.BUS_ON, DoctorMessageKey.BUS_PROXY_NEVER);
     }
 
     @Test
@@ -65,9 +67,9 @@ class BusTransportHealthCheckTest {
         HealthResult result = check("velocity", Optional.of(NOBODY_ONLINE), Optional.empty());
 
         assertThat(result.status()).isEqualTo(HealthStatus.WARN);
-        assertThat(result.message())
-                .startsWith("enabled, transport=velocity, proxy idle: no player online")
-                .doesNotContain("uxmEssentials-velocity");
+        assertThat(result.lines())
+                .extracting(MessageLine::key)
+                .containsExactly(DoctorMessageKey.BUS_ON, DoctorMessageKey.BUS_PROXY_IDLE);
     }
 
     @Test
@@ -76,7 +78,10 @@ class BusTransportHealthCheckTest {
         HealthResult uncarried = check("both", Optional.of(NOBODY_ONLINE), Optional.of(false));
 
         assertThat(carried.status()).isEqualTo(HealthStatus.OK);
-        assertThat(carried.message()).contains("proxy idle: no player online", "redis connected");
+        assertThat(carried.lines())
+                .extracting(MessageLine::key)
+                .containsExactly(
+                        DoctorMessageKey.BUS_ON, DoctorMessageKey.BUS_PROXY_IDLE, DoctorMessageKey.BUS_REDIS_UP);
         assertThat(uncarried.status()).isEqualTo(HealthStatus.WARN);
     }
 
@@ -85,7 +90,7 @@ class BusTransportHealthCheckTest {
         HealthResult result = check("velocity", Optional.of(answered(12_000)), Optional.empty());
 
         assertThat(result.status()).isEqualTo(HealthStatus.OK);
-        assertThat(result.message()).contains("proxy connected", "12s ago");
+        assertThat(result.lines()).contains(MessageLine.of(DoctorMessageKey.BUS_PROXY_CONNECTED, "seconds", 12));
     }
 
     @Test
@@ -93,7 +98,7 @@ class BusTransportHealthCheckTest {
         HealthResult result = check("velocity", Optional.of(answered(WINDOW.toMillis() + 1)), Optional.empty());
 
         assertThat(result.status()).isEqualTo(HealthStatus.WARN);
-        assertThat(result.message()).contains("NOT ANSWERING for 90s");
+        assertThat(result.lines()).contains(MessageLine.of(DoctorMessageKey.BUS_PROXY_SILENT, "seconds", 90));
     }
 
     @Test
@@ -101,7 +106,9 @@ class BusTransportHealthCheckTest {
         HealthResult result = check("velocity", Optional.of(NOT_STARTED), Optional.empty());
 
         assertThat(result.status()).isEqualTo(HealthStatus.WARN);
-        assertThat(result.message()).contains("not registered");
+        assertThat(result.lines())
+                .extracting(MessageLine::key)
+                .containsExactly(DoctorMessageKey.BUS_ON, DoctorMessageKey.BUS_PROXY_STARTING);
     }
 
     @Test
@@ -109,7 +116,9 @@ class BusTransportHealthCheckTest {
         HealthResult result = check("velocity", Optional.of(NO_SECRET), Optional.empty());
 
         assertThat(result.status()).isEqualTo(HealthStatus.WARN);
-        assertThat(result.message()).contains("proxy OFF", "network.bus.secret").doesNotContain("not registered");
+        assertThat(result.lines())
+                .extracting(MessageLine::key)
+                .containsExactly(DoctorMessageKey.BUS_ON, DoctorMessageKey.BUS_PROXY_OFF);
     }
 
     @Test
@@ -118,10 +127,14 @@ class BusTransportHealthCheckTest {
         HealthResult old = check("velocity", Optional.of(answeredButRefused(WINDOW.toMillis() + 1)), Optional.empty());
 
         assertThat(recent.status()).isEqualTo(HealthStatus.WARN);
-        assertThat(recent.message())
-                .contains("proxy connected", "REFUSED 3 frame(s), last 10s ago", "network.bus.secret");
+        assertThat(recent.lines())
+                .contains(
+                        MessageLine.of(DoctorMessageKey.BUS_PROXY_CONNECTED, "seconds", 5),
+                        MessageLine.of(DoctorMessageKey.BUS_PROXY_REFUSED, "count", 3, "seconds", 10));
         assertThat(old.status()).isEqualTo(HealthStatus.OK);
-        assertThat(old.message()).doesNotContain("REFUSED");
+        assertThat(old.lines())
+                .extracting(MessageLine::key)
+                .containsExactly(DoctorMessageKey.BUS_ON, DoctorMessageKey.BUS_PROXY_CONNECTED);
     }
 
     @Test
@@ -130,7 +143,9 @@ class BusTransportHealthCheckTest {
 
         HealthResult down = check("redis", Optional.empty(), Optional.of(false));
         assertThat(down.status()).isEqualTo(HealthStatus.WARN);
-        assertThat(down.message()).contains("redis DISCONNECTED");
+        assertThat(down.lines())
+                .extracting(MessageLine::key)
+                .containsExactly(DoctorMessageKey.BUS_ON, DoctorMessageKey.BUS_REDIS_DOWN);
     }
 
     @Test
@@ -138,7 +153,10 @@ class BusTransportHealthCheckTest {
         HealthResult result = check("both", Optional.of(NEVER_ANSWERED), Optional.of(true));
 
         assertThat(result.status()).isEqualTo(HealthStatus.WARN);
-        assertThat(result.message()).contains("redis connected", "proxy NOT ANSWERING");
+        assertThat(result.lines())
+                .extracting(MessageLine::key)
+                .containsExactly(
+                        DoctorMessageKey.BUS_ON, DoctorMessageKey.BUS_PROXY_NEVER, DoctorMessageKey.BUS_REDIS_UP);
     }
 
     @Test
@@ -146,7 +164,10 @@ class BusTransportHealthCheckTest {
         HealthResult result = check("both", Optional.of(answered(5_000)), Optional.of(true));
 
         assertThat(result.status()).isEqualTo(HealthStatus.OK);
-        assertThat(result.message()).contains("proxy connected", "redis connected");
+        assertThat(result.lines())
+                .extracting(MessageLine::key)
+                .containsExactly(
+                        DoctorMessageKey.BUS_ON, DoctorMessageKey.BUS_PROXY_CONNECTED, DoctorMessageKey.BUS_REDIS_UP);
     }
 
     private record FakeBusHealth(

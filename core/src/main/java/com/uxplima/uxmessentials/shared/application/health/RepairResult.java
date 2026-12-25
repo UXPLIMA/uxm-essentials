@@ -1,23 +1,26 @@
 package com.uxplima.uxmessentials.shared.application.health;
 
+import java.util.List;
 import java.util.Objects;
 
-public record RepairResult(RepairStatus status, String message) {
+import com.uxplima.uxmessentials.shared.domain.message.MessageLine;
+
+public record RepairResult(RepairStatus status, List<MessageLine> lines) {
 
     public RepairResult {
         Objects.requireNonNull(status, "status");
-        Objects.requireNonNull(message, "message");
+        lines = List.copyOf(Objects.requireNonNull(lines, "lines"));
     }
 
-    public static RepairResult unchanged(String message) {
-        return new RepairResult(RepairStatus.UNCHANGED, message);
+    public static RepairResult unchanged(List<MessageLine> lines) {
+        return new RepairResult(RepairStatus.UNCHANGED, lines);
     }
 
-    public static RepairResult repaired(String message) {
-        return new RepairResult(RepairStatus.REPAIRED, message);
+    public static RepairResult repaired(List<MessageLine> lines) {
+        return new RepairResult(RepairStatus.REPAIRED, lines);
     }
 
-    public static RepairResult failed(String message) {
-        return new RepairResult(RepairStatus.FAILED, message);
+    public static RepairResult failed(MessageLine line) {
+        return new RepairResult(RepairStatus.FAILED, List.of(line));
     }
 }
