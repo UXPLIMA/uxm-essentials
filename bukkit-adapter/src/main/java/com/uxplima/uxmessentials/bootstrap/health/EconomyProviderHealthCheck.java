@@ -9,6 +9,7 @@ import org.bukkit.plugin.ServicesManager;
 import com.uxplima.uxmessentials.economy.application.port.EconomyProvider;
 import com.uxplima.uxmessentials.shared.application.health.HealthCheck;
 import com.uxplima.uxmessentials.shared.application.health.HealthResult;
+import com.uxplima.uxmessentials.shared.domain.message.DoctorMessageKey;
 import org.jspecify.annotations.NullMarked;
 
 @NullMarked
@@ -31,12 +32,12 @@ public final class EconomyProviderHealthCheck implements HealthCheck {
     public HealthResult check() {
         RegisteredServiceProvider<EconomyProvider> registration = services.getRegistration(EconomyProvider.class);
         if (registration == null) {
-            return HealthResult.warn("economy is enabled but no provider is registered");
+            return HealthResult.warn(DoctorMessageKey.ECONOMY_NONE);
         }
         Plugin owner = registration.getPlugin();
         if (owner.equals(plugin)) {
-            return HealthResult.ok("our native economy provider is authoritative");
+            return HealthResult.ok(DoctorMessageKey.ECONOMY_OURS);
         }
-        return HealthResult.warn("another plugin owns the economy provider: " + owner.getName());
+        return HealthResult.warn(DoctorMessageKey.ECONOMY_OTHER, "plugin", owner.getName());
     }
 }

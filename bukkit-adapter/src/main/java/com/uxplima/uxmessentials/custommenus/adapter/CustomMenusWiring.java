@@ -57,6 +57,7 @@ import com.uxplima.uxmessentials.shared.application.port.Messages;
 import com.uxplima.uxmessentials.shared.application.port.Scheduler;
 import com.uxplima.uxmessentials.shared.application.reload.ReloadResult;
 import com.uxplima.uxmessentials.shared.application.reload.ReloadTask;
+import com.uxplima.uxmessentials.shared.domain.message.ReloadMessageKey;
 import com.uxplima.uxmlib.gui.input.TextInput;
 import com.uxplima.uxmlib.menu.Menus;
 import com.uxplima.uxmlib.menu.binding.MenuBindings;
@@ -342,8 +343,12 @@ public final class CustomMenusWiring {
                 @Override
                 public ReloadResult run() {
                     CustomMenuLoader.LoadResult result = run.get();
-                    return ReloadResult.applied("menus re-read from disk: " + result.loaded() + " loaded, "
-                            + result.skipped().size() + " skipped");
+                    return ReloadResult.applied(
+                            ReloadMessageKey.MENUS,
+                            "loaded",
+                            result.loaded(),
+                            "skipped",
+                            result.skipped().size());
                 }
             };
         }

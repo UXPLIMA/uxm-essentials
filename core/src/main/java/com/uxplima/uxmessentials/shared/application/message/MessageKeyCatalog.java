@@ -26,8 +26,10 @@ import com.uxplima.uxmessentials.presence.domain.PresenceMessageKey;
 import com.uxplima.uxmessentials.ranks.domain.RanksMessageKey;
 import com.uxplima.uxmessentials.scoreboard.domain.ScoreboardMessageKey;
 import com.uxplima.uxmessentials.security.domain.SecurityMessageKey;
+import com.uxplima.uxmessentials.shared.domain.message.DoctorMessageKey;
 import com.uxplima.uxmessentials.shared.domain.message.GuiMessageKey;
 import com.uxplima.uxmessentials.shared.domain.message.MessageKey;
+import com.uxplima.uxmessentials.shared.domain.message.ReloadMessageKey;
 import com.uxplima.uxmessentials.shared.domain.message.SharedMessageKey;
 import com.uxplima.uxmessentials.skin.domain.SkinMessageKey;
 import com.uxplima.uxmessentials.staff.domain.StaffMessageKey;
@@ -46,6 +48,8 @@ public final class MessageKeyCatalog {
 
     private static final List<MessageKey[]> ENUMS = List.of(
             SharedMessageKey.values(),
+            DoctorMessageKey.values(),
+            ReloadMessageKey.values(),
             GuiMessageKey.values(),
             TeleportMessageKey.values(),
             WorldsMessageKey.values(),

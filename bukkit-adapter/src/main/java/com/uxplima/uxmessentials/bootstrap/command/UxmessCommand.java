@@ -6,8 +6,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.stream.Collectors;
 
 import org.bukkit.command.CommandSender;
+import org.bukkit.command.ConsoleCommandSender;
 
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
@@ -23,6 +25,7 @@ import com.uxplima.uxmessentials.shared.application.health.HealthStatus;
 import com.uxplima.uxmessentials.shared.application.health.RepairResult;
 import com.uxplima.uxmessentials.shared.application.health.RepairStatus;
 import com.uxplima.uxmessentials.shared.application.health.RepairableHealthCheck;
+import com.uxplima.uxmessentials.shared.application.message.TrustedMarkup;
 import com.uxplima.uxmessentials.shared.application.module.FeatureModule;
 import com.uxplima.uxmessentials.shared.application.module.ModuleId;
 import com.uxplima.uxmessentials.shared.application.module.ModuleRegistry;
@@ -34,6 +37,11 @@ import com.uxplima.uxmessentials.shared.application.reload.ReloadReport;
 import com.uxplima.uxmessentials.shared.application.reload.ReloadResult;
 import com.uxplima.uxmessentials.shared.application.reload.ReloadStatus;
 import com.uxplima.uxmessentials.shared.application.reload.ReloadTask;
+import com.uxplima.uxmessentials.shared.domain.PlayerRef;
+import com.uxplima.uxmessentials.shared.domain.message.DoctorMessageKey;
+import com.uxplima.uxmessentials.shared.domain.message.MessageKey;
+import com.uxplima.uxmessentials.shared.domain.message.MessageLine;
+import com.uxplima.uxmessentials.shared.domain.message.ReloadMessageKey;
 import com.uxplima.uxmessentials.shared.domain.message.SharedMessageKey;
 import com.uxplima.uxmlib.command.Args;
 import com.uxplima.uxmlib.command.Gate;
@@ -54,6 +62,8 @@ public final class UxmessCommand implements CommandRegistration, AutoCloseable {
 
     private static final String IMPORT_ARGUMENTS = "<source> [--dry-run]";
 
+    private static final String CHECK_NAMES = "admin.doctor.check.";
+
     private final ModuleRegistry registry;
 
     private final ConfigStore config;
@@ -68,6 +78,7 @@ public final class UxmessCommand implements CommandRegistration, AutoCloseable {
     private final AtomicBoolean doctorInProgress = new AtomicBoolean();
     private final AtomicBoolean closed = new AtomicBoolean();
     private final CommandFeedback feedback;
+    private final Messages messages;
 
     public UxmessCommand(
             ModuleRegistry registry,
@@ -89,7 +100,8 @@ public final class UxmessCommand implements CommandRegistration, AutoCloseable {
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
         this.healthChecks = List.copyOf(Objects.requireNonNull(healthChecks, "healthChecks"));
         this.reloadTasks = List.copyOf(Objects.requireNonNull(reloadTasks, "reloadTasks"));
-        this.feedback = new CommandFeedback(Objects.requireNonNull(messages, "messages"));
+        this.messages = Objects.requireNonNull(messages, "messages");
+        this.feedback = new CommandFeedback(messages);
     }
 
     @Override
@@ -257,6 +269,7 @@ public final class UxmessCommand implements CommandRegistration, AutoCloseable {
         long warn = healthCount(report, HealthStatus.WARN);
         long failed = healthCount(report, HealthStatus.FAIL);
         String result = failed > 0 ? "FAILED" : warn > 0 ? "WARN" : "SUCCESS";
+        summary(sender, MessageLine.of(DoctorMessageKey.SUMMARY, "ok", ok, "warn", warn, "failed", failed));
         result(sender, result + " command=doctor ok=" + ok + " warn=" + warn + " failed=" + failed);
     }
 
@@ -274,11 +287,22 @@ public final class UxmessCommand implements CommandRegistration, AutoCloseable {
                         case UNCHANGED -> SharedMessageKey.ADMIN_CHECK_UNCHANGED;
                         case FAILED -> SharedMessageKey.ADMIN_CHECK_FAIL;
                     };
-            checkLine(sender, key, entry.name(), entry.result().message());
+            checkLine(
+                    sender, key, checkName(sender, entry.name()), entry.result().lines());
         }
         long repaired = repairCount(entries, RepairStatus.REPAIRED);
         long unchanged = repairCount(entries, RepairStatus.UNCHANGED);
         long failed = repairCount(entries, RepairStatus.FAILED);
+        summary(
+                sender,
+                MessageLine.of(
+                        DoctorMessageKey.REPAIR_SUMMARY,
+                        "repaired",
+                        repaired,
+                        "unchanged",
+                        unchanged,
+                        "failed",
+                        failed));
         String result = failed > 0 ? "FAILED" : "SUCCESS";
         result(
                 sender,
@@ -299,15 +323,30 @@ public final class UxmessCommand implements CommandRegistration, AutoCloseable {
                     case WARN -> SharedMessageKey.ADMIN_CHECK_WARN;
                     case FAIL -> SharedMessageKey.ADMIN_CHECK_FAIL;
                 };
-        checkLine(sender, key, entry.name(), entry.result().message());
+        checkLine(sender, key, checkName(sender, entry.name()), entry.result().lines());
     }
 
-    private void checkLine(CommandSender sender, SharedMessageKey key, String name, String message) {
-        feedback.send(sender, key, Map.of("name", name, "message", message));
+    private String checkName(CommandSender sender, String name) {
+        return messages.fragment(CommandFeedback.refOf(sender), () -> CHECK_NAMES + name, Map.of());
+    }
+
+    private void checkLine(CommandSender sender, SharedMessageKey key, String name, List<MessageLine> lines) {
+        PlayerRef viewer = CommandFeedback.refOf(sender);
+        String message = lines.stream()
+                .map(line -> messages.resolve(viewer, line.key(), line.args()))
+                .collect(Collectors.joining("; "));
+        feedback.send(sender, key, Map.of("name", name, "message", TrustedMarkup.of(message)));
+    }
+
+    private void summary(CommandSender sender, MessageLine line) {
+        String text = messages.fragment(CommandFeedback.refOf(sender), line.key(), line.args());
+        feedback.send(sender, SharedMessageKey.ADMIN_LINE, Map.of("line", text));
     }
 
     private void result(CommandSender sender, String summary) {
-        feedback.send(sender, SharedMessageKey.ADMIN_RESULT, Map.of("line", resultLine(summary)));
+        if (sender instanceof ConsoleCommandSender) {
+            feedback.send(sender, SharedMessageKey.ADMIN_RESULT, Map.of("line", resultLine(summary)));
+        }
     }
 
     private static String resultLine(String summary) {
@@ -406,9 +445,7 @@ public final class UxmessCommand implements CommandRegistration, AutoCloseable {
             boolean after = module.enabled(config);
             if (before != null && before.booleanValue() != after) {
                 entries.add(new ReloadReport.Entry(
-                        module.id().value() + ".enabled",
-                        ReloadResult.restartRequired(
-                                "enabled state changed; restart required to rebuild commands, listeners and tasks")));
+                        module.id().value(), ReloadResult.restartRequired(ReloadMessageKey.CHANGED)));
             }
         }
         return new ReloadReport(entries);
@@ -430,9 +467,7 @@ public final class UxmessCommand implements CommandRegistration, AutoCloseable {
         }
         List<ReloadReport.Entry> entries = new ArrayList<>(report.entries());
         entries.add(new ReloadReport.Entry(
-                "module wiring",
-                ReloadResult.restartRequired(
-                        waiting + " enabled module(s) have no live hook; restart to apply structural config changes")));
+                "modules", ReloadResult.restartRequired(ReloadMessageKey.WAITING, "count", waiting)));
         return new ReloadReport(entries);
     }
 
@@ -444,7 +479,10 @@ public final class UxmessCommand implements CommandRegistration, AutoCloseable {
                         case RESTART_REQUIRED -> SharedMessageKey.ADMIN_CHECK_RESTART;
                         case FAILED -> SharedMessageKey.ADMIN_CHECK_FAIL;
                     };
-            checkLine(sender, key, entry.name(), entry.result().message());
+            MessageKey part = ReloadMessageKey.part(entry.name()).orElse(null);
+            String name =
+                    part == null ? entry.name() : messages.fragment(CommandFeedback.refOf(sender), part, Map.of());
+            checkLine(sender, key, name, List.of(entry.result().line()));
         }
         if (report.hasFailure()) {
             feedback.send(sender, SharedMessageKey.ADMIN_RELOAD_FAILURE);

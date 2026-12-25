@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Objects;
 
 import com.uxplima.uxmessentials.shared.application.module.ModuleId;
+import com.uxplima.uxmessentials.shared.domain.message.ReloadMessageKey;
 import org.jspecify.annotations.Nullable;
 
 public record ReloadReport(List<Entry> entries) {
@@ -30,9 +31,7 @@ public record ReloadReport(List<Entry> entries) {
             results.add(new Entry(safe.name(), safe.run()));
         }
         if (only != null && !scopeMatched) {
-            results.add(new Entry(
-                    only.value(),
-                    ReloadResult.restartRequired("no live-reload hook; restart the server to apply changes")));
+            results.add(new Entry(only.value(), ReloadResult.restartRequired(ReloadMessageKey.NO_HOOK)));
         }
         return new ReloadReport(results);
     }

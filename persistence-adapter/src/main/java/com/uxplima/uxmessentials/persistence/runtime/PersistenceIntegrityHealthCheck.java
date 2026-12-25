@@ -16,8 +16,11 @@ import java.util.TreeSet;
 import java.util.function.Predicate;
 
 import com.uxplima.uxmessentials.shared.application.health.HealthResult;
+import com.uxplima.uxmessentials.shared.application.health.HealthStatus;
 import com.uxplima.uxmessentials.shared.application.health.RepairResult;
 import com.uxplima.uxmessentials.shared.application.health.RepairableHealthCheck;
+import com.uxplima.uxmessentials.shared.domain.message.DoctorMessageKey;
+import com.uxplima.uxmessentials.shared.domain.message.MessageLine;
 import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.Field;
@@ -89,23 +92,35 @@ public final class PersistenceIntegrityHealthCheck implements RepairableHealthCh
         if (scan.orphanRows() == 0
                 && scan.danglingLinks() == 0
                 && scan.missingWorlds().isEmpty()) {
-            return HealthResult.ok("orphanRows=0 danglingLinks=0 missingWorlds=0");
+            return HealthResult.ok(DoctorMessageKey.DATA_FINE);
         }
-        return HealthResult.warn("orphanRows=" + scan.orphanRows() + " danglingLinks=" + scan.danglingLinks()
-                + " missingWorlds=" + renderWorlds(scan.missingWorlds())
-                + "; repair removes only orphan rows and dangling nullable links");
+        return new HealthResult(
+                HealthStatus.WARN,
+                List.of(
+                        MessageLine.of(
+                                DoctorMessageKey.DATA_FOUND,
+                                "rows",
+                                scan.orphanRows(),
+                                "links",
+                                scan.danglingLinks(),
+                                "worlds",
+                                renderWorlds(scan.missingWorlds())),
+                        MessageLine.of(DoctorMessageKey.DATA_HINT)));
     }
 
     @Override
     public RepairResult repair() {
         int changed = dsl.transactionResult(configuration -> repair(configuration.dsl()));
         Set<String> missingWorlds = missingWorlds(dsl, availableTables(dsl));
-        String retained = missingWorlds.isEmpty()
-                ? ""
-                : "; retained location records for missingWorlds=" + renderWorlds(missingWorlds);
-        return changed == 0
-                ? RepairResult.unchanged("changedRows=0" + retained)
-                : RepairResult.repaired("changedRows=" + changed + retained);
+        List<MessageLine> lines = new ArrayList<>();
+        lines.add(
+                changed == 0
+                        ? MessageLine.of(DoctorMessageKey.DATA_UNCHANGED)
+                        : MessageLine.of(DoctorMessageKey.DATA_REPAIRED, "rows", changed));
+        if (!missingWorlds.isEmpty()) {
+            lines.add(MessageLine.of(DoctorMessageKey.DATA_KEPT, "worlds", renderWorlds(missingWorlds)));
+        }
+        return changed == 0 ? RepairResult.unchanged(lines) : RepairResult.repaired(lines);
     }
 
     Scan scan(DSLContext scope) {

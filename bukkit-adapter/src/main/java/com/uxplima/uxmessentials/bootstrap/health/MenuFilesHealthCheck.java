@@ -11,6 +11,7 @@ import java.util.stream.Stream;
 
 import com.uxplima.uxmessentials.shared.application.health.HealthCheck;
 import com.uxplima.uxmessentials.shared.application.health.HealthResult;
+import com.uxplima.uxmessentials.shared.domain.message.DoctorMessageKey;
 import org.jspecify.annotations.NullMarked;
 
 @NullMarked
@@ -36,17 +37,15 @@ public final class MenuFilesHealthCheck implements HealthCheck {
         int onDisk = filesOnDisk();
         int read = loaded.get().size();
         if (onDisk == 0) {
-            return HealthResult.ok("no operator window: menus/ holds none");
+            return HealthResult.ok(DoctorMessageKey.WINDOWS_NONE);
         }
         if (read == 0) {
-            return HealthResult.fail(onDisk + " files in menus/ and none was read: every one was refused, and"
-                    + " the reason for each is in the console from startup");
+            return HealthResult.fail(DoctorMessageKey.WINDOWS_REFUSED, "files", onDisk);
         }
         if (read < onDisk) {
-            return HealthResult.warn(read + " of " + onDisk + " read: the rest were refused, and the reason"
-                    + " for each is in the console from startup");
+            return HealthResult.warn(DoctorMessageKey.WINDOWS_SOME, "read", read, "files", onDisk);
         }
-        return HealthResult.ok(read + " read");
+        return HealthResult.ok(DoctorMessageKey.WINDOWS_READ, "read", read);
     }
 
     private int filesOnDisk() {

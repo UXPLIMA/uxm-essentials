@@ -6,6 +6,7 @@ import com.uxplima.uxmessentials.shared.adapter.outbound.bus.DuplicateServerName
 import com.uxplima.uxmessentials.shared.adapter.outbound.bus.NetworkConfig;
 import com.uxplima.uxmessentials.shared.application.health.HealthCheck;
 import com.uxplima.uxmessentials.shared.application.health.HealthResult;
+import com.uxplima.uxmessentials.shared.domain.message.DoctorMessageKey;
 import org.jspecify.annotations.NullMarked;
 
 @NullMarked
@@ -26,14 +27,10 @@ public final class ServerNameHealthCheck implements HealthCheck {
     public HealthResult check() {
         String name = duplicates.serverName();
         if (duplicates.seen()) {
-            return HealthResult.fail("another backend also uses the name " + name
-                    + ", so neither receives the other's sync. Set a unique network.server-name in config.conf"
-                    + " on one of them and restart it");
+            return HealthResult.fail(DoctorMessageKey.SERVER_NAME_TAKEN, "name", name);
         }
-        if (NetworkConfig.isDefaultServerName(name)) {
-            return HealthResult.warn(
-                    "still the default " + name + ". Set a unique network.server-name in config.conf on every backend");
-        }
-        return HealthResult.ok(name);
+        return NetworkConfig.isDefaultServerName(name)
+                ? HealthResult.warn(DoctorMessageKey.SERVER_NAME_DEFAULT, "name", name)
+                : HealthResult.ok(DoctorMessageKey.SERVER_NAME_FINE, "name", name);
     }
 }

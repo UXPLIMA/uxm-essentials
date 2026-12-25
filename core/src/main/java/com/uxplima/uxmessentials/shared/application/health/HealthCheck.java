@@ -1,5 +1,7 @@
 package com.uxplima.uxmessentials.shared.application.health;
 
+import com.uxplima.uxmessentials.shared.domain.message.DoctorMessageKey;
+
 public interface HealthCheck {
 
     String name();
@@ -20,7 +22,8 @@ public interface HealthCheck {
                     return delegate.check();
                 } catch (RuntimeException probeFailure) {
                     String detail = probeFailure.getMessage();
-                    return HealthResult.fail("check errored: " + (detail == null ? probeFailure : detail));
+                    return HealthResult.fail(
+                            DoctorMessageKey.ERRORED, "reason", detail == null ? probeFailure : detail);
                 }
             }
         };

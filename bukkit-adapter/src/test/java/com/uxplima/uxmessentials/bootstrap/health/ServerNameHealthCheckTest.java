@@ -8,6 +8,8 @@ import com.uxplima.uxmessentials.shared.adapter.outbound.bus.DuplicateServerName
 import com.uxplima.uxmessentials.shared.application.health.HealthResult;
 import com.uxplima.uxmessentials.shared.application.health.HealthStatus;
 import com.uxplima.uxmessentials.shared.application.port.Logger;
+import com.uxplima.uxmessentials.shared.domain.message.DoctorMessageKey;
+import com.uxplima.uxmessentials.shared.domain.message.MessageLine;
 import com.uxplima.uxmessentials.shared.network.ServerPing;
 import org.junit.jupiter.api.Test;
 
@@ -45,7 +47,8 @@ class ServerNameHealthCheckTest {
         HealthResult result = check(duplicates);
 
         assertThat(result.status()).isEqualTo(HealthStatus.FAIL);
-        assertThat(result.message()).contains("survival-1", "network.server-name");
+        assertThat(result.lines())
+                .containsExactly(MessageLine.of(DoctorMessageKey.SERVER_NAME_TAKEN, "name", "survival-1"));
     }
 
     @Test
@@ -53,7 +56,7 @@ class ServerNameHealthCheckTest {
         HealthResult result = check(watching("server-1"));
 
         assertThat(result.status()).isEqualTo(HealthStatus.WARN);
-        assertThat(result.message()).contains("network.server-name");
+        assertThat(result.lines()).extracting(MessageLine::key).containsExactly(DoctorMessageKey.SERVER_NAME_DEFAULT);
     }
 
     @Test

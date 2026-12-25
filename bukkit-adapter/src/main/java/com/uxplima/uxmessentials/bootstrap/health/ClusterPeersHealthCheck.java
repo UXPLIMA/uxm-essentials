@@ -8,6 +8,7 @@ import java.util.function.LongSupplier;
 import com.uxplima.uxmessentials.shared.adapter.outbound.bus.ClusterPeers;
 import com.uxplima.uxmessentials.shared.application.health.HealthCheck;
 import com.uxplima.uxmessentials.shared.application.health.HealthResult;
+import com.uxplima.uxmessentials.shared.domain.message.DoctorMessageKey;
 import org.jspecify.annotations.NullMarked;
 
 @NullMarked
@@ -35,17 +36,13 @@ public final class ClusterPeersHealthCheck implements HealthCheck {
         long now = clock.getAsLong();
         int count = peers.livePeerCount(now);
         if (count == 0) {
-            return HealthResult.ok("standalone (no peers seen)");
+            return HealthResult.ok(DoctorMessageKey.PEERS_NONE);
         }
-        return HealthResult.ok(count + " peer(s) seen, last activity " + lastActivity(now));
-    }
-
-    private String lastActivity(long now) {
         Optional<Long> last = peers.lastActivity();
         if (last.isEmpty()) {
-            return "never";
+            return HealthResult.ok(DoctorMessageKey.PEERS_SEEN, "count", count);
         }
-        long agoMillis = Math.max(0, now - last.get());
-        return Duration.ofMillis(agoMillis).toSeconds() + "s ago";
+        long seconds = Duration.ofMillis(Math.max(0, now - last.get())).toSeconds();
+        return HealthResult.ok(DoctorMessageKey.PEERS_SEEN_AGO, "count", count, "seconds", seconds);
     }
 }

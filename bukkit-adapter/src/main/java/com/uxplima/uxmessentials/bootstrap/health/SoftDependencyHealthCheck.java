@@ -17,7 +17,10 @@ import com.uxplima.uxmessentials.shared.adapter.outbound.integration.Integration
 import com.uxplima.uxmessentials.shared.adapter.outbound.integration.IntegrationFamily;
 import com.uxplima.uxmessentials.shared.application.health.HealthCheck;
 import com.uxplima.uxmessentials.shared.application.health.HealthResult;
+import com.uxplima.uxmessentials.shared.application.health.HealthStatus;
 import com.uxplima.uxmessentials.shared.application.port.ConfigStore;
+import com.uxplima.uxmessentials.shared.domain.message.DoctorMessageKey;
+import com.uxplima.uxmessentials.shared.domain.message.MessageLine;
 import org.jspecify.annotations.NullMarked;
 
 @NullMarked
@@ -40,16 +43,14 @@ public final class SoftDependencyHealthCheck implements HealthCheck {
 
     @Override
     public HealthResult check() {
-        List<String> notes = new ArrayList<>();
-        notes.add(integrationSummary());
-        boolean warn = appendRedis(notes);
-        String summary = String.join(", ", notes);
-        return warn ? HealthResult.warn(summary) : HealthResult.ok(summary);
+        List<MessageLine> lines = new ArrayList<>(integrations());
+        boolean warn = appendRedis(lines);
+        return new HealthResult(warn ? HealthStatus.WARN : HealthStatus.OK, lines);
     }
 
-    private String integrationSummary() {
+    private List<MessageLine> integrations() {
         int present = 0;
-        List<String> families = new ArrayList<>();
+        List<MessageLine> families = new ArrayList<>();
         for (Map.Entry<IntegrationFamily, List<Integration>> family :
                 IntegrationCatalog.byFamily().entrySet()) {
             List<String> installed = family.getValue().stream()
@@ -58,11 +59,16 @@ public final class SoftDependencyHealthCheck implements HealthCheck {
                     .toList();
             present += installed.size();
             if (!installed.isEmpty()) {
-                families.add(family.getKey().label() + ": " + String.join(", ", installed));
+                families.add(MessageLine.of(family.getKey().line(), "plugins", String.join(", ", installed)));
             }
         }
-        String counted = present + "/" + IntegrationCatalog.all().size() + " integrations present";
-        return families.isEmpty() ? counted : counted + " (" + String.join("; ", families) + ")";
+        families.addFirst(MessageLine.of(
+                DoctorMessageKey.PLUGINS_COUNT,
+                "present",
+                present,
+                "total",
+                IntegrationCatalog.all().size()));
+        return families;
     }
 
     private boolean installed(String pluginName) {
@@ -70,19 +76,19 @@ public final class SoftDependencyHealthCheck implements HealthCheck {
         return plugin != null && plugin.isEnabled();
     }
 
-    private boolean appendRedis(List<String> notes) {
+    private boolean appendRedis(List<MessageLine> lines) {
         NetworkConfig network = NetworkConfig.from(config);
         if (!network.enabled() || !usesRedis(network.transport())) {
             return false;
         }
         String host = network.redis().host();
         int port = network.redis().port();
-        if (redisReachable(host, port)) {
-            notes.add("Redis reachable at " + host + ":" + port);
-            return false;
-        }
-        notes.add("Redis configured but unreachable at " + host + ":" + port);
-        return true;
+        boolean reachable = redisReachable(host, port);
+        lines.add(MessageLine.of(
+                reachable ? DoctorMessageKey.PLUGINS_REDIS_UP : DoctorMessageKey.PLUGINS_REDIS_DOWN,
+                "address",
+                host + ":" + port));
+        return !reachable;
     }
 
     private static boolean usesRedis(NetworkConfig.Transport transport) {

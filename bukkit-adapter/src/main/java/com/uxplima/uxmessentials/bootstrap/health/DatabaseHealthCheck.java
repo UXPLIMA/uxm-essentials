@@ -5,6 +5,7 @@ import java.util.Objects;
 import com.uxplima.uxmessentials.persistence.runtime.Persistence;
 import com.uxplima.uxmessentials.shared.application.health.HealthCheck;
 import com.uxplima.uxmessentials.shared.application.health.HealthResult;
+import com.uxplima.uxmessentials.shared.domain.message.DoctorMessageKey;
 import org.jspecify.annotations.NullMarked;
 
 @NullMarked
@@ -25,9 +26,11 @@ public final class DatabaseHealthCheck implements HealthCheck {
     public HealthResult check() {
         Persistence.Probe probe = persistence.probe();
         if (!probe.reachable()) {
-            return HealthResult.fail("cannot reach the " + probe.backend() + " database");
+            return HealthResult.fail(DoctorMessageKey.DATABASE_UNREACHABLE, "backend", probe.backend());
         }
-        String version = probe.schemaVersion().map(v -> "schema v" + v).orElse("schema version unknown");
-        return HealthResult.ok(probe.backend() + " reachable, " + version);
+        return probe.schemaVersion()
+                .map(version -> HealthResult.ok(
+                        DoctorMessageKey.DATABASE_REACHABLE, "backend", probe.backend(), "version", version))
+                .orElseGet(() -> HealthResult.ok(DoctorMessageKey.DATABASE_NO_VERSION, "backend", probe.backend()));
     }
 }

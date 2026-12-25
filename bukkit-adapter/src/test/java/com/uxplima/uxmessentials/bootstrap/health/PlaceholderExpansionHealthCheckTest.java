@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.uxplima.uxmessentials.shared.application.health.HealthResult;
 import com.uxplima.uxmessentials.shared.application.health.HealthStatus;
+import com.uxplima.uxmessentials.shared.domain.message.DoctorMessageKey;
+import com.uxplima.uxmessentials.shared.domain.message.MessageLine;
 import org.junit.jupiter.api.Test;
 
 class PlaceholderExpansionHealthCheckTest {
@@ -22,7 +24,7 @@ class PlaceholderExpansionHealthCheckTest {
                 new PlaceholderExpansionHealthCheck(() -> true, () -> false, () -> true, () -> true).check();
 
         assertThat(result.status()).isEqualTo(HealthStatus.WARN);
-        assertThat(result.message()).contains("%uxmessentials_<key>%", "uxm identifier", "papi_expansion_not_joined");
+        assertThat(result.lines()).extracting(MessageLine::key).containsExactly(DoctorMessageKey.PLACEHOLDERS_OLD_FORM);
     }
 
     @Test
@@ -31,7 +33,7 @@ class PlaceholderExpansionHealthCheckTest {
                 new PlaceholderExpansionHealthCheck(() -> false, () -> false, () -> false, () -> true).check();
 
         assertThat(result.status()).isEqualTo(HealthStatus.WARN);
-        assertThat(result.message()).contains("no placeholder group");
+        assertThat(result.lines()).extracting(MessageLine::key).containsExactly(DoctorMessageKey.PLACEHOLDERS_NO_GROUP);
     }
 
     @Test
@@ -40,8 +42,6 @@ class PlaceholderExpansionHealthCheckTest {
                 new PlaceholderExpansionHealthCheck(() -> false, () -> false, () -> true, () -> true).check();
 
         assertThat(result.status()).isEqualTo(HealthStatus.WARN);
-        assertThat(result.message())
-                .contains("not held", "papi_expansion_evicted")
-                .doesNotContain("no placeholder group");
+        assertThat(result.lines()).extracting(MessageLine::key).containsExactly(DoctorMessageKey.PLACEHOLDERS_TAKEN);
     }
 }

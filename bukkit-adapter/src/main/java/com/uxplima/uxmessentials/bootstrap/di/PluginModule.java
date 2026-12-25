@@ -328,6 +328,7 @@ import com.uxplima.uxmessentials.shared.application.port.PlayerNameRepository;
 import com.uxplima.uxmessentials.shared.application.reload.ReloadTask;
 import com.uxplima.uxmessentials.shared.application.teleport.PaidTeleports;
 import com.uxplima.uxmessentials.shared.domain.PlayerRef;
+import com.uxplima.uxmessentials.shared.domain.message.ReloadMessageKey;
 import com.uxplima.uxmessentials.shared.domain.message.SharedMessageKey;
 import com.uxplima.uxmessentials.skin.adapter.SkinWiring;
 import com.uxplima.uxmessentials.skin.adapter.outbound.api.SkinQueries;
@@ -448,7 +449,7 @@ public final class PluginModule {
                 networked ? Optional.of(ClaimLedgers.claims(persistence)) : Optional.empty());
         KernelPorts kernel = wiredKernel.ports();
         ManagementGuiRegistry guiRegistry = new ManagementGuiRegistry();
-        resources.addReloadTask(ReloadTask.kernel("config", config::reload, "re-read from disk"));
+        resources.addReloadTask(ReloadTask.kernel("config", config::reload, ReloadMessageKey.READ));
         resources.engineTheme(engineTheme);
         resources.addReloadTask(ReloadTask.kernel(
                 "theme",
@@ -456,9 +457,8 @@ public final class PluginModule {
                     engineTheme.reload();
                     StyleTags.use(engineTheme.get());
                 },
-                "colours re-read from disk"));
-        resources.addReloadTask(
-                ReloadTask.kernel("messages", wiredKernel.catalog()::reload, "catalogs re-read from disk"));
+                ReloadMessageKey.READ));
+        resources.addReloadTask(ReloadTask.kernel("messages", wiredKernel.catalog()::reload, ReloadMessageKey.READ));
         resources.gateBinding(new GateBinding(kernel.messages()));
         resources.localeBinding(new LocaleBinding(wiredKernel.resolver(), kernel.messages(), kernel.log()));
         resources.usageBinding(new UsageBinding(kernel.messages()));
@@ -604,7 +604,7 @@ public final class PluginModule {
         MenuTextPrompt menuTextPrompt = MenuTextPrompt.through(menuTextInputRef::get);
         MenuSoundsFile menuSounds =
                 MenuSoundsFile.read(plugin.getDataFolder().toPath().resolve("config.conf"), "menu.sounds");
-        resources.addReloadTask(ReloadTask.kernel("menu sounds", menuSounds::reload, "menu sounds re-read from disk"));
+        resources.addReloadTask(ReloadTask.kernel("menu-sounds", menuSounds::reload, ReloadMessageKey.READ));
         MenuListener menuListener = MenuListener.builder(
                         menuRenderer,
                         menuBindings.actions(),
@@ -743,14 +743,13 @@ public final class PluginModule {
         IntegrationsWiring.Wired integrations =
                 IntegrationsWiring.wire(plugin, config, kernel, persistence, resources.worldPhase());
         resources.onClose(integrations.stop());
-        resources.addReloadTask(ReloadTask.kernel(
-                "map markers", integrations.redrawMarkers(), "warp and spawn markers drawn again on the web map"));
+        resources.addReloadTask(
+                ReloadTask.kernel("map-markers", integrations.redrawMarkers(), ReloadMessageKey.MARKERS));
         IntegrationsWiring.PauseLinks pauseLinks = IntegrationsWiring.serverLinks(plugin, kernel);
         resources.addListener(new com.uxplima.uxmessentials.shared.adapter.inbound.serverlinks.ServerLinksListener(
                 pauseLinks.applier()::sendTo, pauseLinks.applier()::forget));
         resources.onClose(pauseLinks.stop());
-        resources.addReloadTask(ReloadTask.kernel(
-                "server links", pauseLinks.reload(), "pause-menu links re-read and sent to every player"));
+        resources.addReloadTask(ReloadTask.kernel("server-links", pauseLinks.reload(), ReloadMessageKey.LINKS));
         MigrationImportNode importNode =
                 wireMigration(plugin, registry, config, kernel, persistence, auditChannel, importTargets, bus.bus());
         List<HealthCheck> healthChecks = healthChecks(
@@ -1074,8 +1073,7 @@ public final class PluginModule {
                 resolvedBedrock == null ? BedrockDetector.NONE : resolvedBedrock,
                 resolvedScreen == null ? BedrockScreen.NONE : resolvedScreen);
         resources.onClose(input.uninstall());
-        resources.addReloadTask(ReloadTask.kernel(
-                "text-input", input.settings()::reload, "input modes and cancel keywords re-read from disk"));
+        resources.addReloadTask(ReloadTask.kernel("text-input", input.settings()::reload, ReloadMessageKey.READ));
         TextInput textInput = input.textInput();
         menuTextInputRef.set(textInput);
         links.securityEntryInput = new com.uxplima.uxmessentials.security.adapter.SecureEntryInput(
@@ -1702,7 +1700,7 @@ public final class PluginModule {
                 ctx.moduleId(),
                 () -> operators.replace(
                         SecurityConfig.AllowedOperators.from(ctx.config()).list()),
-                "allowed operators re-read; the other security settings wait for a restart"));
+                ReloadMessageKey.SECURITY));
     }
 
     private static void wireCommandControl(
@@ -1718,11 +1716,7 @@ public final class PluginModule {
                         ctx.kernel().scheduler()));
         links.placeholders.commandControl(
                 new RulesCommandControlPlaceholders(plugin.getServer(), wired.state(), wired.groups()));
-        resources.addReloadTask(
-                ReloadTask.forModule(
-                        ctx.moduleId(),
-                        wired.reload(),
-                        "command lists, plugin-hide and language words re-read; command lists resent (the channel hider waits for a restart)"));
+        resources.addReloadTask(ReloadTask.forModule(ctx.moduleId(), wired.reload(), ReloadMessageKey.COMMANDS));
     }
 
     private static void wireTrade(
@@ -2646,10 +2640,8 @@ public final class PluginModule {
             }
         });
         resources.onClose(links.importTargets.mutes(wired.mutePolicy()::refreshAll));
-        resources.addReloadTask(ReloadTask.kernel(
-                "muted commands",
-                wired.mutedCommands()::forgetCommandNames,
-                "names of the blocked commands re-read on next use"));
+        resources.addReloadTask(
+                ReloadTask.kernel("muted-commands", wired.mutedCommands()::forgetCommandNames, ReloadMessageKey.MUTED));
         links.placeholders.moderation(new GateModerationPlaceholders(
                 wired.mutePolicy(),
                 wired.jailGate(),
@@ -2946,8 +2938,7 @@ public final class PluginModule {
         wired.startBackgroundWork();
         links.placeholders.communication(new StoreCommunicationPlaceholders(
                 wired.chatLock(), wired.optOutStore(), ChatMetaSources.affixes(plugin.getServer()), HudText::lineFor));
-        resources.addReloadTask(ReloadTask.forModule(
-                ctx.moduleId(), wired.reload(), "announcer schedule and info pages re-read from disk"));
+        resources.addReloadTask(ReloadTask.forModule(ctx.moduleId(), wired.reload(), ReloadMessageKey.ANNOUNCER));
         resources.onClose(wired::stop);
         guiRegistry.register(new com.uxplima.uxmessentials.shared.adapter.inbound.gui.ManagementGuiEntry(
                 "communication",
@@ -2992,8 +2983,8 @@ public final class PluginModule {
                 links.boards.heads());
         wired.commands().forEach(resources::addCommand);
         resources.worldPhase().run("hologram spawn", wired::spawnStored);
-        resources.addReloadTask(ReloadTask.kernel(
-                "hologram words", wired.renderer()::redrawAll, "every hologram drawn again in the new words"));
+        resources.addReloadTask(
+                ReloadTask.kernel("hologram-words", wired.renderer()::redrawAll, ReloadMessageKey.HOLOGRAMS));
         links.placeholders.holograms(new RepositoryHologramsPlaceholders(wired.repository()));
         resources.onClose(links.importTargets.holograms(wired.cache(), wired.view()));
         guiRegistry.register(new com.uxplima.uxmessentials.shared.adapter.inbound.gui.ManagementGuiEntry(
@@ -3100,8 +3091,7 @@ public final class PluginModule {
         wired.commands().forEach(resources::addCommand);
         wired.listeners().forEach(resources::addListener);
         links.placeholders.scoreboard(new StoreScoreboardPlaceholders(wired.visibility(), wired.renderer()));
-        resources.addReloadTask(ReloadTask.forModule(
-                ctx.moduleId(), wired.reload(), "boards and animations re-read; online sidebars refreshed"));
+        resources.addReloadTask(ReloadTask.forModule(ctx.moduleId(), wired.reload(), ReloadMessageKey.SHOWN));
         wired.startBackgroundWork();
         resources.onClose(wired::stop);
         guiRegistry.register(new com.uxplima.uxmessentials.shared.adapter.inbound.gui.ManagementGuiEntry(
@@ -3133,8 +3123,7 @@ public final class PluginModule {
                 com.uxplima.uxmessentials.bossbar.adapter.BossBarWiring.wire(plugin, ctx);
         wired.commands().forEach(resources::addCommand);
         wired.listeners().forEach(resources::addListener);
-        resources.addReloadTask(ReloadTask.forModule(
-                ctx.moduleId(), wired.reload(), "bars and animations re-read; online boss bars redrawn"));
+        resources.addReloadTask(ReloadTask.forModule(ctx.moduleId(), wired.reload(), ReloadMessageKey.SHOWN));
         wired.startBackgroundWork();
         resources.onClose(wired::stop);
         links.placeholders.bossBar(new com.uxplima.uxmessentials.shared.adapter.outbound.papi.StoreBossBarPlaceholders(
@@ -3173,8 +3162,7 @@ public final class PluginModule {
                         ctx.kernel().playerLookup(),
                         ctx.kernel().scheduler()));
         links.placeholders.tablist(new RendererTablistPlaceholders(wired.renderer()));
-        resources.addReloadTask(ReloadTask.forModule(
-                ctx.moduleId(), wired.reload(), "formats, layout rows and animations re-read; online tabs refreshed"));
+        resources.addReloadTask(ReloadTask.forModule(ctx.moduleId(), wired.reload(), ReloadMessageKey.SHOWN));
         wired.startBackgroundWork();
         resources.onClose(wired::stop);
     }
@@ -3196,8 +3184,7 @@ public final class PluginModule {
                         ctx.kernel().playerLookup(),
                         ctx.kernel().scheduler()));
         links.placeholders.nametags(new PresenterNametagsPlaceholders(wired.presenter()));
-        resources.addReloadTask(ReloadTask.forModule(
-                ctx.moduleId(), wired.reload(), "formats and animations re-read; online nametags refreshed"));
+        resources.addReloadTask(ReloadTask.forModule(ctx.moduleId(), wired.reload(), ReloadMessageKey.SHOWN));
         wired.startBackgroundWork();
         resources.onClose(wired::stop);
     }
